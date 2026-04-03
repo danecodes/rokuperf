@@ -466,6 +466,48 @@ header {
   to { opacity: 1; transform: translateY(0); }
 }
 
+/* Live memory summary */
+.live-memory-summary {
+  font-size: 12px;
+  color: var(--text-dim);
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 16px;
+}
+
+/* Scrubber metrics */
+.scrubber-metrics {
+  font-size: 11px;
+  color: var(--accent-green);
+  min-width: 200px;
+}
+
+/* Event detail popup */
+.event-detail-popup {
+  position: fixed;
+  z-index: 100;
+  background: var(--bg-card);
+  border: 1px solid var(--accent-green);
+  border-radius: 6px;
+  padding: 12px 16px;
+  font-size: 12px;
+  max-width: 320px;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+}
+
+.event-detail-popup .popup-type {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 4px;
+  font-weight: bold;
+}
+
+.event-detail-popup .popup-detail { color: var(--text); }
+.event-detail-popup .popup-time { color: var(--text-dim); font-size: 11px; margin-top: 4px; }
+
 /* Utility */
 .hidden { display: none !important; }
 

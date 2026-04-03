@@ -1,35 +1,49 @@
 // rokuperf dashboard — vanilla JS, no framework
-// Chart.js loaded via CDN in index.html
+// Chart.js + chartjs-plugin-annotation loaded via CDN in index.html
 
 (function () {
   'use strict';
 
-  // ── State ─────────────────────────────────────────────────────
-  let deviceInfo = null;
-  let sessionStartTs = Date.now();
-  const uiEvents = [];
-  const metricsHistory = { ts: [], cpu: [], heap: [] };
-  const memoryHistory = { ts: [], used: [], vsize: [], rss: [] };
-  const TIMELINE_WINDOW = 60; // seconds
+  // ── Color map for event types ───────────────────────────────────
+  var EVENT_COLORS = {
+    focus_change: '#4cff91',
+    screen_change: '#7c4dff',
+    node_added: '#4dabf7',
+    node_removed: '#ff4444',
+    attr_changed: '#8a8d96',
+    playback_change: '#ffcc00',
+    app_change: '#ff6b6b',
+  };
 
-  let latestMetrics = { cpu: null, heapMb: null, rendezvousPerSec: null };
-  let latestMemory = { usedKb: null, physicalKb: null, procStat: null };
-  let highWaterMarkKb = 0;
-  let memGrowthConsecutive = 0;
-  let memStartKb = null;
-  let hasProcStat = false;
+  // ── State ─────────────────────────────────────────────────────
+  var deviceInfo = null;
+  var sessionStartTs = Date.now();
+  var uiEvents = [];
+  var metricsHistory = { ts: [], cpu: [], heap: [] };
+  var memoryHistory = { ts: [], used: [], vsize: [], rss: [] };
+  var TIMELINE_WINDOW = 60; // seconds
+
+  var latestMetrics = { cpu: null, heapMb: null, rendezvousPerSec: null };
+  var latestMemory = { usedKb: null, physicalKb: null, procStat: null };
+  var highWaterMarkKb = 0;
+  var memGrowthConsecutive = 0;
+  var memStartKb = null;
+  var hasProcStat = false;
+
+  // Annotation counter for unique IDs
+  var annotationCounter = 0;
 
   // Console auto-scroll
-  let consoleAutoScroll = true;
-  const consoleOutput = document.getElementById('console-output');
+  var consoleAutoScroll = true;
+  var consoleOutput = document.getElementById('console-output');
 
   // ── WebSocket ─────────────────────────────────────────────────
-  let ws = null;
-  let reconnectTimer = null;
+  var ws = null;
+  var reconnectTimer = null;
 
   function connectWs() {
-    const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    ws = new WebSocket(`${protocol}//${location.host}`);
+    var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    ws = new WebSocket(protocol + '//' + location.host);
 
     ws.onopen = function () {
       updateConnectionBadge('connected');
@@ -40,7 +54,7 @@
     };
 
     ws.onmessage = function (event) {
-      const msg = JSON.parse(event.data);
+      var msg = JSON.parse(event.data);
       switch (msg.type) {
         case 'device_info':
           handleDeviceInfo(msg.payload);
@@ -89,7 +103,7 @@
   }
 
   function handleMetrics(payload, ts) {
-    const now = ts || Date.now();
+    var now = ts || Date.now();
 
     if (payload.cpu !== undefined && payload.cpu !== null) {
       latestMetrics.cpu = payload.cpu;
@@ -113,12 +127,15 @@
       metricsHistory.heap.push(latestMetrics.heapMb);
 
       // Trim to window
-      const cutoff = now - TIMELINE_WINDOW * 1000;
+      var cutoff = now - TIMELINE_WINDOW * 1000;
       while (metricsHistory.ts.length > 0 && metricsHistory.ts[0] < cutoff) {
         metricsHistory.ts.shift();
         metricsHistory.cpu.shift();
         metricsHistory.heap.shift();
       }
+
+      // Trim old annotations outside the window
+      pruneAnnotations(cutoff);
 
       updateTimelineChart();
     }
@@ -145,6 +162,7 @@
       }
 
       updateMemoryDisplay();
+      updateLiveMemorySummary();
       checkMemoryGrowth(payload.usedMemoryKb);
     }
 
@@ -154,7 +172,7 @@
 
   function handleUiEvent(event) {
     uiEvents.push(event);
-    addEventMarker(event);
+    addChartAnnotation(event);
     addEventToList(event);
     updateSessionScrubber();
   }
@@ -184,14 +202,14 @@
   // ── Metric Cards ──────────────────────────────────────────────
 
   function updateMetricCard(id, value, suffix, thresholds) {
-    const el = document.getElementById(id + '-value');
+    var el = document.getElementById(id + '-value');
     if (value === null || value === undefined) {
       el.textContent = '--';
       el.className = 'metric-value';
       return;
     }
 
-    const display = typeof value === 'number' ? value.toFixed(1) : String(value);
+    var display = typeof value === 'number' ? value.toFixed(1) : String(value);
     el.textContent = display + (suffix || '');
 
     el.className = 'metric-value';
@@ -201,12 +219,34 @@
     }
   }
 
+  // ── Live Memory Summary ───────────────────────────────────────
+
+  function updateLiveMemorySummary() {
+    if (latestMemory.usedKb === null) return;
+
+    var usedMb = (latestMemory.usedKb / 1024).toFixed(1);
+    var physMb = latestMemory.physicalKb ? (latestMemory.physicalKb / 1024).toFixed(0) : '--';
+    var pct = latestMemory.physicalKb ? ((latestMemory.usedKb / latestMemory.physicalKb) * 100).toFixed(1) : '--';
+
+    document.getElementById('live-mem-ratio').textContent =
+      'Memory: ' + usedMb + ' / ' + physMb + ' MB (' + pct + '%)';
+
+    if (latestMemory.procStat) {
+      var procEl = document.getElementById('live-mem-procstat');
+      procEl.classList.remove('hidden');
+      document.getElementById('live-proc-vsize').textContent =
+        (latestMemory.procStat.vsize / 1024).toFixed(1) + ' MB';
+      document.getElementById('live-proc-rss').textContent =
+        (latestMemory.procStat.rss / 1024).toFixed(1) + ' MB';
+    }
+  }
+
   // ── Timeline Chart ────────────────────────────────────────────
 
-  let timelineChart = null;
+  var timelineChart = null;
 
   function initTimelineChart() {
-    const ctx = document.getElementById('timeline-chart').getContext('2d');
+    var ctx = document.getElementById('timeline-chart').getContext('2d');
     timelineChart = new Chart(ctx, {
       type: 'line',
       data: {
@@ -241,9 +281,15 @@
         responsive: true,
         maintainAspectRatio: false,
         interaction: { intersect: false, mode: 'index' },
+        onClick: function (evt, elements, chart) {
+          handleChartClick(evt, chart);
+        },
         plugins: {
           legend: {
             labels: { color: '#8a8d96', font: { family: "'Share Tech Mono', monospace", size: 11 } },
+          },
+          annotation: {
+            annotations: {},
           },
         },
         scales: {
@@ -290,6 +336,105 @@
     });
   }
 
+  function addChartAnnotation(event) {
+    if (!timelineChart) return;
+
+    var color = EVENT_COLORS[event.type] || '#8a8d96';
+    var id = 'evt_' + (annotationCounter++);
+
+    // Store event data on the annotation for click handling
+    timelineChart.options.plugins.annotation.annotations[id] = {
+      type: 'line',
+      xMin: event.ts,
+      xMax: event.ts,
+      xScaleID: 'x',
+      borderColor: color,
+      borderWidth: 1.5,
+      borderDash: event.type === 'attr_changed' ? [3, 3] : [],
+      drawTime: 'beforeDatasetsDraw',
+      label: {
+        display: event.type === 'screen_change' || event.type === 'focus_change' || event.type === 'playback_change',
+        content: event.type.replace('_', ' '),
+        position: 'start',
+        backgroundColor: 'rgba(10, 11, 13, 0.85)',
+        color: color,
+        font: { size: 9, family: "'Share Tech Mono', monospace" },
+        padding: 3,
+      },
+      _eventData: event,
+    };
+
+    timelineChart.update('none');
+  }
+
+  function pruneAnnotations(cutoffTs) {
+    if (!timelineChart) return;
+    var annotations = timelineChart.options.plugins.annotation.annotations;
+    for (var id in annotations) {
+      if (annotations[id].xMin < cutoffTs) {
+        delete annotations[id];
+      }
+    }
+  }
+
+  function handleChartClick(evt, chart) {
+    // Find nearest annotation to click position
+    var xScale = chart.scales.x;
+    var clickX = xScale.getValueForPixel(evt.x);
+    var annotations = chart.options.plugins.annotation.annotations;
+    var closest = null;
+    var closestDist = Infinity;
+
+    for (var id in annotations) {
+      var ann = annotations[id];
+      if (ann._eventData) {
+        var dist = Math.abs(ann.xMin - clickX);
+        if (dist < closestDist) {
+          closestDist = dist;
+          closest = ann;
+        }
+      }
+    }
+
+    // Only show popup if click is close enough (within 2% of chart width)
+    var range = xScale.max - xScale.min;
+    if (closest && closestDist < range * 0.02) {
+      showEventPopup(evt, closest._eventData);
+    } else {
+      removeEventPopup();
+    }
+  }
+
+  function showEventPopup(evt, event) {
+    removeEventPopup();
+    var popup = document.createElement('div');
+    popup.className = 'event-detail-popup';
+    popup.id = 'event-popup';
+
+    var color = EVENT_COLORS[event.type] || '#8a8d96';
+    var detail = '';
+    if (event.from && event.to) detail = event.from + ' → ' + event.to;
+    else if (event.to) detail = event.to;
+    else if (event.from) detail = event.from;
+    if (event.nodeKey) detail = event.nodeKey + (detail ? ' (' + detail + ')' : '');
+
+    popup.innerHTML =
+      '<div class="popup-type" style="color:' + color + '">' + event.type.replace(/_/g, ' ') + '</div>' +
+      '<div class="popup-detail">' + escapeHtml(detail || '--') + '</div>' +
+      '<div class="popup-time">' + new Date(event.ts).toLocaleTimeString() + '</div>';
+
+    popup.style.left = Math.min(evt.x + 12, window.innerWidth - 340) + 'px';
+    popup.style.top = (evt.y - 20) + 'px';
+    document.body.appendChild(popup);
+
+    setTimeout(function () { removeEventPopup(); }, 3000);
+  }
+
+  function removeEventPopup() {
+    var existing = document.getElementById('event-popup');
+    if (existing) existing.remove();
+  }
+
   function updateTimelineChart() {
     if (!timelineChart) return;
 
@@ -299,15 +444,15 @@
     timelineChart.data.datasets[1].data = metricsHistory.ts.map(function (t, i) {
       return { x: t, y: metricsHistory.heap[i] };
     });
-    timelineChart.update();
+    timelineChart.update('none');
   }
 
   // ── Memory Chart ──────────────────────────────────────────────
 
-  let memoryChart = null;
+  var memoryChart = null;
 
   function initMemoryChart() {
-    const ctx = document.getElementById('memory-chart').getContext('2d');
+    var ctx = document.getElementById('memory-chart').getContext('2d');
     memoryChart = new Chart(ctx, {
       type: 'line',
       data: {
@@ -363,7 +508,7 @@
             ticks: {
               color: '#8a8d96',
               font: { family: "'Share Tech Mono', monospace", size: 10 },
-              callback: function (value) { return Math.round(value / 1000) + 's'; },
+              callback: function (value) { return Math.round((value - sessionStartTs) / 1000) + 's'; },
               maxTicksLimit: 10,
             },
             grid: { color: 'rgba(42, 45, 54, 0.5)' },
@@ -418,13 +563,12 @@
       memoryChart.data.datasets[1].hidden = !hasProcStat;
       memoryChart.data.datasets[2].hidden = !hasProcStat;
 
-      memoryChart.update();
+      memoryChart.update('none');
     }
   }
 
   function checkMemoryGrowth(currentKb) {
     if (memoryHistory.used.length < 4) return;
-    var len = memoryHistory.used.length;
     var recent = memoryHistory.used.slice(-3);
     var increasing = recent[0] < recent[1] && recent[1] < recent[2];
 
@@ -444,28 +588,6 @@
     }
   }
 
-  // ── Event Markers ─────────────────────────────────────────────
-
-  function addEventMarker(event) {
-    var bar = document.getElementById('events-bar');
-    var now = Date.now();
-    var windowStart = now - TIMELINE_WINDOW * 1000;
-    var pct = ((event.ts - windowStart) / (TIMELINE_WINDOW * 1000)) * 100;
-
-    if (pct < 0 || pct > 100) return;
-
-    var marker = document.createElement('div');
-    marker.className = 'event-marker ' + event.type;
-    marker.style.left = pct + '%';
-    marker.title = event.type + (event.to ? ': ' + event.to : '');
-    bar.appendChild(marker);
-
-    // Clean old markers
-    while (bar.children.length > 100) {
-      bar.removeChild(bar.firstChild);
-    }
-  }
-
   // ── Event List (Session tab) ──────────────────────────────────
 
   function addEventToList(event) {
@@ -473,22 +595,33 @@
     var item = document.createElement('div');
     item.className = 'event-item';
 
+    var eventIdx = uiEvents.length - 1;
     var time = new Date(event.ts).toLocaleTimeString();
+    var detail = formatEventDetail(event);
+
+    item.innerHTML =
+      '<span class="event-time">' + time + '</span>' +
+      '<span class="event-type ' + event.type + '">' + event.type.replace(/_/g, ' ') + '</span>' +
+      '<span class="event-detail">' + escapeHtml(detail) + '</span>';
+
+    // Click to jump scrubber to this event
+    item.addEventListener('click', function () {
+      var scrubber = document.getElementById('session-scrubber');
+      scrubber.value = eventIdx;
+      scrubber.dispatchEvent(new Event('input'));
+    });
+
+    list.appendChild(item);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function formatEventDetail(event) {
     var detail = '';
     if (event.from && event.to) detail = event.from + ' → ' + event.to;
     else if (event.to) detail = event.to;
     else if (event.from) detail = event.from;
     if (event.nodeKey) detail = event.nodeKey + (detail ? ' (' + detail + ')' : '');
-
-    item.innerHTML =
-      '<span class="event-time">' + time + '</span>' +
-      '<span class="event-type ' + event.type + '">' + event.type.replace('_', ' ') + '</span>' +
-      '<span class="event-detail">' + escapeHtml(detail) + '</span>';
-
-    list.appendChild(item);
-
-    // Auto-scroll
-    list.scrollTop = list.scrollHeight;
+    return detail;
   }
 
   // ── Console ───────────────────────────────────────────────────
@@ -613,8 +746,34 @@
     if (idx >= 0 && idx < uiEvents.length) {
       var ev = uiEvents[idx];
       document.getElementById('scrubber-time').textContent = new Date(ev.ts).toLocaleTimeString();
+
+      // Find the closest metric snapshot to this event's timestamp
+      var metricsEl = document.getElementById('scrubber-metrics');
+      var closestIdx = findClosestMetricIndex(ev.ts);
+      if (closestIdx >= 0) {
+        var cpu = metricsHistory.cpu[closestIdx];
+        var heap = metricsHistory.heap[closestIdx];
+        metricsEl.textContent = 'CPU: ' + (cpu !== null ? cpu.toFixed(1) + '%' : '--') +
+          ' | Heap: ' + (heap !== null ? heap.toFixed(1) + ' MB' : '--');
+      } else {
+        metricsEl.textContent = '';
+      }
     }
   });
+
+  function findClosestMetricIndex(ts) {
+    if (metricsHistory.ts.length === 0) return -1;
+    var best = 0;
+    var bestDist = Math.abs(metricsHistory.ts[0] - ts);
+    for (var i = 1; i < metricsHistory.ts.length; i++) {
+      var dist = Math.abs(metricsHistory.ts[i] - ts);
+      if (dist < bestDist) {
+        bestDist = dist;
+        best = i;
+      }
+    }
+    return best;
+  }
 
   document.getElementById('export-btn').addEventListener('click', function () {
     window.location.href = '/api/session/export';

@@ -110,6 +110,34 @@ export class RokuperfServer {
       res.setHeader('Content-Type', 'application/json');
       res.json(data);
     });
+
+    // Sideload endpoint — accepts multipart zip upload from dashboard
+    this.app.post('/api/sideload', express.raw({ type: 'application/zip', limit: '50mb' }), async (req, res) => {
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(400).json({ error: 'No zip body provided' });
+        return;
+      }
+
+      // Write to temp file, sideload, clean up
+      const tmpPath = path.join(import.meta.dirname ?? __dirname, '..', `_sideload_${Date.now()}.zip`);
+      try {
+        const fs = await import('node:fs');
+        fs.writeFileSync(tmpPath, req.body);
+        await this.ecp.sideload(tmpPath);
+        fs.unlinkSync(tmpPath);
+        this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'connected', message: 'Sideload complete — restarting polls' } });
+        // Reset state for new app
+        this.prevTree = null;
+        this.prevActiveApp = null;
+        this.prevMediaState = null;
+        this.noChangeCycles = 0;
+        this.pollUiMs = this.defaultPollUiMs;
+        res.json({ ok: true });
+      } catch (e) {
+        try { (await import('node:fs')).unlinkSync(tmpPath); } catch { /* ignore */ }
+        res.status(500).json({ error: (e as Error).message });
+      }
+    });
   }
 
   private setupWebSocket(): void {
@@ -230,6 +258,7 @@ export class RokuperfServer {
     } else if (!this.chanperfWarned) {
       this.chanperfWarned = true;
       console.warn(`[rokuperf] chanperf unavailable: ${chanperfResult.reason}`);
+      this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'chanperf unavailable — CPU/memory metrics may be missing' } });
     }
 
     this.broadcastMetrics(chanperf, null);
@@ -307,6 +336,7 @@ export class RokuperfServer {
           if (!this.sgrendezvousWarned) {
             this.sgrendezvousWarned = true;
             console.warn('[rokuperf] sgrendezvous not available (requires OS 11.5+)');
+            this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'Rendezvous tracking unavailable — requires OS 11.5+' } });
           }
           this.sgrendezvousDisabled = true;
         }

@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.1.0/dist/chartjs-plugin-annotation.min.js"></script>
   <link rel="stylesheet" href="/static/dashboard.css">
 </head>
 <body>
@@ -46,8 +47,9 @@
       <canvas id="timeline-chart"></canvas>
     </div>
 
-    <div class="events-bar" id="events-bar">
-      <!-- UI event markers injected here -->
+    <div class="live-memory-summary" id="live-memory-summary">
+      <span id="live-mem-ratio">--</span>
+      <span id="live-mem-procstat" class="hidden"> | VSize: <span id="live-proc-vsize">--</span> | RSS: <span id="live-proc-rss">--</span></span>
     </div>
 
     <div class="console-panel">
@@ -90,6 +92,7 @@
         <label for="session-scrubber">Timeline</label>
         <input type="range" id="session-scrubber" min="0" max="100" value="100" class="scrubber">
         <span id="scrubber-time">--</span>
+        <span id="scrubber-metrics" class="scrubber-metrics"></span>
       </div>
       <button id="export-btn" class="btn">Export Session JSON</button>
     </div>
