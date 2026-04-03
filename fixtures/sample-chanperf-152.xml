@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<chanperf>
+  <channel-id>dev</channel-id>
+  <cpu>
+    <user>342</user>
+    <system>89</system>
+  </cpu>
+  <memory>
+    <physical-memory>524288</physical-memory>
+    <used-physical-memory>154321</used-physical-memory>
+  </memory>
+  <proc-stat>
+    <pid>1234</pid>
+    <utime>342</utime>
+    <stime>89</stime>
+    <vsize>2097152</vsize>
+    <rss>38592</rss>
+  </proc-stat>
+</chanperf>

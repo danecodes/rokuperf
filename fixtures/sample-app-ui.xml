@@ -1,0 +1,749 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<app-ui>
+  <HomeScene extends="Scene" id="HomeScene" focused="false" visible="true" opacity="1.0" translation="[0,0]" scaleRotateCenter="[960,540]">
+
+    <!-- Global overlays and utilities -->
+    <Rectangle name="BackgroundRect" width="1920" height="1080" color="#1a1a2e" visible="true" opacity="1.0" translation="[0,0]" />
+
+    <Group name="GlobalSpinner" visible="false" opacity="0.0" translation="[860,440]">
+      <BusySpinner name="LoadingSpinner" visible="true" uri="pkg:/images/spinner.png" poster="pkg:/images/spinner.png" width="200" height="200" translation="[0,0]" clockwise="true" spinInterval="1.2" control="stop" />
+      <Label name="LoadingLabel" text="Loading..." font="font:MediumSystemFont" color="#cccccc" width="200" height="40" horizAlign="center" vertAlign="center" translation="[0,220]" />
+    </Group>
+
+    <!-- Task nodes -->
+    <GetContentTask extends="Task" id="GetContentTask_1" name="GetContentTask" functionName="GetContent" state="stop" control="done">
+      <ContentNode role="content" name="TaskContentRoot" />
+    </GetContentTask>
+
+    <GetContentTask extends="Task" id="GetContentTask_2" name="GetCategoryContentTask" functionName="GetCategoryContent" state="stop" control="done">
+      <ContentNode role="content" name="CategoryContentRoot" />
+    </GetContentTask>
+
+    <GetContentTask extends="Task" id="GetContentTask_3" name="GetDetailContentTask" functionName="GetDetailContent" state="stop" control="done">
+      <ContentNode role="content" name="DetailContentRoot" />
+    </GetContentTask>
+
+    <AnalyticsTask extends="Task" id="AnalyticsTask_1" name="AnalyticsTask" functionName="TrackEvent" state="run" control="run">
+      <ContentNode role="content" name="AnalyticsPayload" eventType="screen_view" screenName="HomeScene" timestamp="1711929600" sessionId="a1b2c3d4-e5f6-7890-abcd-ef1234567890" />
+    </AnalyticsTask>
+
+    <DeepLinkTask extends="Task" id="DeepLinkTask_1" name="DeepLinkTask" functionName="HandleDeepLink" state="stop" control="done" />
+
+    <RegistryTask extends="Task" id="RegistryTask_1" name="RegistryTask" functionName="ReadRegistry" state="stop" control="done" />
+
+    <!-- Timers -->
+    <Timer name="AutoPlayTimer" duration="5.0" repeat="false" control="stop" />
+    <Timer name="InactivityTimer" duration="300.0" repeat="false" control="start" />
+    <Timer name="MetricsTimer" duration="60.0" repeat="true" control="start" />
+    <Timer name="AdRefreshTimer" duration="30.0" repeat="true" control="stop" />
+
+    <!-- Animations -->
+    <Animation name="FadeInAnimation" duration="0.3" repeat="false" easeFunction="outCubic" control="none">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[0.0, 1.0]" fieldToInterp="opacity" />
+    </Animation>
+
+    <Animation name="FadeOutAnimation" duration="0.3" repeat="false" easeFunction="inCubic" control="none">
+      <FloatFieldInterpolator key="[0.0, 1.0]" keyValue="[1.0, 0.0]" fieldToInterp="opacity" />
+    </Animation>
+
+    <Animation name="SlideLeftAnimation" duration="0.4" repeat="false" easeFunction="inOutQuad" control="none">
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[1920,0],[0,0]]" fieldToInterp="translation" />
+    </Animation>
+
+    <Animation name="SlideRightAnimation" duration="0.4" repeat="false" easeFunction="inOutQuad" control="none">
+      <Vector2DFieldInterpolator key="[0.0, 1.0]" keyValue="[[0,0],[1920,0]]" fieldToInterp="translation" />
+    </Animation>
+
+    <Animation name="ScalePulseAnimation" duration="0.6" repeat="true" easeFunction="linear" control="none">
+      <Vector2DFieldInterpolator key="[0.0, 0.5, 1.0]" keyValue="[[1.0,1.0],[1.05,1.05],[1.0,1.0]]" fieldToInterp="scale" />
+    </Animation>
+
+    <!-- Screen Stack -->
+    <ScreenStack name="ScreenStack" visible="true" translation="[0,0]">
+
+      <!-- ==================== HOME SCENE (visible, current) ==================== -->
+      <Group name="HomeScene" visible="true" opacity="1.0" translation="[0,0]">
+
+        <!-- Top navigation bar -->
+        <Group name="NavBar" visible="true" translation="[0,0]" opacity="1.0">
+          <Rectangle name="NavBarBg" width="1920" height="90" color="#0d0d1a" opacity="0.95" translation="[0,0]" />
+          <Poster name="ChannelLogo" uri="pkg:/images/channel-logo-hd.png" width="180" height="50" translation="[60,20]" loadingBitmapUri="pkg:/images/placeholder-logo.png" />
+          <LayoutGroup name="NavItems" layoutDirection="horiz" itemSpacings="[40]" horizAlignment="center" translation="[400,25]">
+            <Label name="NavHome" text="Home" font="font:SmallBoldSystemFont" color="#ffffff" translation="[0,0]" />
+            <Label name="NavMovies" text="Movies" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+            <Label name="NavTVShows" text="TV Shows" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+            <Label name="NavMyList" text="My List" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+            <Label name="NavSearch" text="Search" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+            <Label name="NavSettings" text="Settings" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+          </LayoutGroup>
+          <Group name="UserProfile" translation="[1720,15]">
+            <Poster name="UserAvatar" uri="https://cdn.example-streaming.com/avatars/user_profile_default_v3.png?w=60&amp;h=60&amp;fmt=webp" width="60" height="60" loadingBitmapUri="pkg:/images/avatar-placeholder.png" />
+            <Label name="UserName" text="Dan H." font="font:SmallSystemFont" color="#cccccc" translation="[70,18]" />
+          </Group>
+        </Group>
+
+        <!-- Hero banner / featured content -->
+        <Group name="HeroBanner" visible="true" translation="[0,90]" opacity="1.0">
+          <Poster name="HeroBackdrop" uri="https://images.example-streaming.com/content/featured/hero-backdrop-dark-knight-rises-2024-remaster-ultrawide-1920x600.jpg?quality=85&amp;format=webp&amp;fit=crop" width="1920" height="600" loadingBitmapUri="pkg:/images/hero-placeholder-1920x600.png" translation="[0,0]" />
+          <Rectangle name="HeroGradientOverlay" width="1920" height="600" color="#000000" opacity="0.45" translation="[0,0]" />
+          <Group name="HeroTextGroup" translation="[100,320]">
+            <Label name="HeroTitle" text="The Dark Knight Rises: Remastered Edition" font="font:LargeBoldSystemFont" color="#ffffff" width="700" height="60" translation="[0,0]" />
+            <Label name="HeroSubtitle" text="2024 Remaster  |  PG-13  |  2h 44m  |  Action, Drama, Thriller" font="font:SmallSystemFont" color="#aaaaaa" width="700" height="30" translation="[0,70]" />
+            <Label name="HeroDescription" text="Eight years after the Joker's reign of anarchy, Batman must return to protect Gotham City against the brutal guerrilla terrorist Bane. Experience the epic conclusion in stunning 4K HDR." font="font:SmallSystemFont" color="#cccccc" width="600" height="80" maxLines="3" wrap="true" translation="[0,110]" />
+            <LayoutGroup name="HeroButtons" layoutDirection="horiz" itemSpacings="[20]" translation="[0,210]">
+              <Group name="PlayButton" focused="true" translation="[0,0]">
+                <Rectangle width="200" height="50" color="#e50914" cornerRadius="4.0" />
+                <Label text="Play" font="font:SmallBoldSystemFont" color="#ffffff" width="200" height="50" horizAlign="center" vertAlign="center" translation="[0,0]" />
+              </Group>
+              <Group name="MoreInfoButton" translation="[0,0]">
+                <Rectangle width="200" height="50" color="#333333" opacity="0.8" cornerRadius="4.0" />
+                <Label text="More Info" font="font:SmallBoldSystemFont" color="#ffffff" width="200" height="50" horizAlign="center" vertAlign="center" translation="[0,0]" />
+              </Group>
+              <Group name="AddToListButton" translation="[0,0]">
+                <Rectangle width="50" height="50" color="#333333" opacity="0.8" cornerRadius="25.0" />
+                <Label text="+" font="font:MediumBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" translation="[0,0]" />
+              </Group>
+            </LayoutGroup>
+          </Group>
+          <Group name="HeroPaginationDots" translation="[900,570]">
+            <Rectangle width="12" height="12" color="#ffffff" cornerRadius="6.0" translation="[0,0]" />
+            <Rectangle width="8" height="8" color="#666666" cornerRadius="4.0" translation="[20,2]" />
+            <Rectangle width="8" height="8" color="#666666" cornerRadius="4.0" translation="[36,2]" />
+            <Rectangle width="8" height="8" color="#666666" cornerRadius="4.0" translation="[52,2]" />
+            <Rectangle width="8" height="8" color="#666666" cornerRadius="4.0" translation="[68,2]" />
+          </Group>
+        </Group>
+
+        <!-- Content rows area -->
+        <Group name="ContentArea" visible="true" translation="[0,700]" opacity="1.0">
+
+          <!-- Row 1: Continue Watching -->
+          <Group name="ContinueWatchingRow" visible="true" translation="[0,0]">
+            <Label name="ContinueWatchingLabel" text="Continue Watching" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="ContinueWatchingRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="ContinueWatchingContent">
+                <ContentNode title="Breaking Bad S5 E14" description="Ozymandias - 47:23 remaining" shortDescriptionLine1="Breaking Bad" shortDescriptionLine2="S5 E14 - Ozymandias" hdPosterUrl="https://images.example-streaming.com/content/shows/breaking-bad/s5e14-ozymandias-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/breaking-bad/s5e14-ozymandias-poster-sd-200x113.jpg?quality=70" playStart="1837" contentType="episode" />
+                <ContentNode title="Stranger Things S4 E7" description="The Massacre at Hawkins Lab - 1:12:45 remaining" shortDescriptionLine1="Stranger Things" shortDescriptionLine2="S4 E7 - The Massacre at Hawkins Lab" hdPosterUrl="https://images.example-streaming.com/content/shows/stranger-things/s4e7-massacre-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/stranger-things/s4e7-massacre-poster-sd-200x113.jpg?quality=70" playStart="4365" contentType="episode" />
+                <ContentNode title="Inception" description="Dream heist thriller - 35:10 remaining" shortDescriptionLine1="Inception" shortDescriptionLine2="2010 - PG-13 - 2h 28m" hdPosterUrl="https://images.example-streaming.com/content/movies/inception/inception-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/inception/inception-poster-sd-200x113.jpg?quality=70" playStart="7490" contentType="movie" />
+                <ContentNode title="The Mandalorian S3 E5" description="The Pirate - 22:18 remaining" shortDescriptionLine1="The Mandalorian" shortDescriptionLine2="S3 E5 - The Pirate" hdPosterUrl="https://images.example-streaming.com/content/shows/mandalorian/s3e5-pirate-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/mandalorian/s3e5-pirate-poster-sd-200x113.jpg?quality=70" playStart="1462" contentType="episode" />
+                <ContentNode title="Dune: Part Two" description="Epic sci-fi saga - 1:45:30 remaining" shortDescriptionLine1="Dune: Part Two" shortDescriptionLine2="2024 - PG-13 - 2h 46m" hdPosterUrl="https://images.example-streaming.com/content/movies/dune-part-two/dune2-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/dune-part-two/dune2-poster-sd-200x113.jpg?quality=70" playStart="3630" contentType="movie" />
+                <ContentNode title="Severance S2 E3" description="Who Is Alive? - 8:42 remaining" shortDescriptionLine1="Severance" shortDescriptionLine2="S2 E3 - Who Is Alive?" hdPosterUrl="https://images.example-streaming.com/content/shows/severance/s2e3-who-is-alive-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/severance/s2e3-who-is-alive-poster-sd-200x113.jpg?quality=70" playStart="2878" contentType="episode" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 2: Trending Now -->
+          <Group name="TrendingNowRow" visible="true" translation="[0,280]">
+            <Label name="TrendingNowLabel" text="Trending Now" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="TrendingNowRowList" visible="true" translation="[60,40]" itemSize="[1800,280]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="TrendingNowContent">
+                <ContentNode title="Oppenheimer" shortDescriptionLine1="Oppenheimer" shortDescriptionLine2="2023 - R - 3h 0m" hdPosterUrl="https://images.example-streaming.com/content/movies/oppenheimer/oppenheimer-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/oppenheimer/oppenheimer-poster-sd-150x225.jpg?quality=70" rating="97" contentType="movie" releaseDate="2023-07-21" genres="Drama, History, Thriller" />
+                <ContentNode title="The Bear S3" shortDescriptionLine1="The Bear" shortDescriptionLine2="Season 3 - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/the-bear/s3-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/the-bear/s3-poster-sd-150x225.jpg?quality=70" rating="92" contentType="series" releaseDate="2024-06-27" genres="Comedy, Drama" />
+                <ContentNode title="Killers of the Flower Moon" shortDescriptionLine1="Killers of the Flower Moon" shortDescriptionLine2="2023 - R - 3h 26m" hdPosterUrl="https://images.example-streaming.com/content/movies/killers-flower-moon/killers-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/killers-flower-moon/killers-poster-sd-150x225.jpg?quality=70" rating="93" contentType="movie" releaseDate="2023-10-20" genres="Crime, Drama, History" />
+                <ContentNode title="Shogun" shortDescriptionLine1="Shogun" shortDescriptionLine2="Limited Series - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/shogun/shogun-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/shogun/shogun-poster-sd-150x225.jpg?quality=70" rating="99" contentType="series" releaseDate="2024-02-27" genres="Drama, History, War" />
+                <ContentNode title="Poor Things" shortDescriptionLine1="Poor Things" shortDescriptionLine2="2023 - R - 2h 21m" hdPosterUrl="https://images.example-streaming.com/content/movies/poor-things/poor-things-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/poor-things/poor-things-poster-sd-150x225.jpg?quality=70" rating="92" contentType="movie" releaseDate="2023-12-08" genres="Comedy, Drama, Romance" />
+                <ContentNode title="Fallout" shortDescriptionLine1="Fallout" shortDescriptionLine2="Season 1 - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/fallout/fallout-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/fallout/fallout-poster-sd-150x225.jpg?quality=70" rating="94" contentType="series" releaseDate="2024-04-11" genres="Action, Adventure, Drama" />
+                <ContentNode title="The Holdovers" shortDescriptionLine1="The Holdovers" shortDescriptionLine2="2023 - R - 2h 13m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-holdovers/holdovers-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/the-holdovers/holdovers-poster-sd-150x225.jpg?quality=70" rating="95" contentType="movie" releaseDate="2023-10-27" genres="Comedy, Drama" />
+                <ContentNode title="Ripley" shortDescriptionLine1="Ripley" shortDescriptionLine2="Limited Series - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/ripley/ripley-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/ripley/ripley-poster-sd-150x225.jpg?quality=70" rating="87" contentType="series" releaseDate="2024-04-04" genres="Crime, Drama, Thriller" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 3: Popular Movies -->
+          <Group name="PopularMoviesRow" visible="true" translation="[0,580]">
+            <Label name="PopularMoviesLabel" text="Popular Movies" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <MarkupGrid name="PopularMoviesGrid" visible="true" translation="[60,40]" itemSize="[250,375]" itemSpacing="[20,20]" numColumns="7" numRows="1" focusable="true" drawFocusFeedback="true" vertFocusAnimationStyle="fixedFocusWrap">
+              <ContentNode role="content" name="PopularMoviesContent">
+                <ContentNode title="Interstellar" shortDescriptionLine1="Interstellar" shortDescriptionLine2="2014 - PG-13 - 2h 49m" hdPosterUrl="https://images.example-streaming.com/content/movies/interstellar/interstellar-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/interstellar/interstellar-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Adventure, Drama, Sci-Fi" />
+                <ContentNode title="The Shawshank Redemption" shortDescriptionLine1="The Shawshank Redemption" shortDescriptionLine2="1994 - R - 2h 22m" hdPosterUrl="https://images.example-streaming.com/content/movies/shawshank-redemption/shawshank-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/shawshank-redemption/shawshank-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Drama" />
+                <ContentNode title="Pulp Fiction" shortDescriptionLine1="Pulp Fiction" shortDescriptionLine2="1994 - R - 2h 34m" hdPosterUrl="https://images.example-streaming.com/content/movies/pulp-fiction/pulp-fiction-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/pulp-fiction/pulp-fiction-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Crime, Drama" />
+                <ContentNode title="The Matrix" shortDescriptionLine1="The Matrix" shortDescriptionLine2="1999 - R - 2h 16m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-matrix/matrix-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/the-matrix/matrix-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Action, Sci-Fi" />
+                <ContentNode title="Fight Club" shortDescriptionLine1="Fight Club" shortDescriptionLine2="1999 - R - 2h 19m" hdPosterUrl="https://images.example-streaming.com/content/movies/fight-club/fight-club-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/fight-club/fight-club-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Drama" />
+                <ContentNode title="Goodfellas" shortDescriptionLine1="Goodfellas" shortDescriptionLine2="1990 - R - 2h 26m" hdPosterUrl="https://images.example-streaming.com/content/movies/goodfellas/goodfellas-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/goodfellas/goodfellas-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Biography, Crime, Drama" />
+                <ContentNode title="The Godfather" shortDescriptionLine1="The Godfather" shortDescriptionLine2="1972 - R - 2h 55m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-godfather/godfather-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=2" sdPosterUrl="https://images.example-streaming.com/content/movies/the-godfather/godfather-portrait-sd-125x188.jpg?quality=70" contentType="movie" genres="Crime, Drama" />
+              </ContentNode>
+            </MarkupGrid>
+          </Group>
+
+          <!-- Row 4: TV Shows For You -->
+          <Group name="TVShowsForYouRow" visible="true" translation="[0,1010]">
+            <Label name="TVShowsForYouLabel" text="TV Shows For You" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="TVShowsForYouRowList" visible="true" translation="[60,40]" itemSize="[1800,280]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="TVShowsForYouContent">
+                <ContentNode title="Better Call Saul" shortDescriptionLine1="Better Call Saul" shortDescriptionLine2="6 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/better-call-saul/bcs-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/better-call-saul/bcs-poster-sd-150x225.jpg?quality=70" rating="96" contentType="series" episodeCount="63" />
+                <ContentNode title="The Last of Us" shortDescriptionLine1="The Last of Us" shortDescriptionLine2="2 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/last-of-us/tlou-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/last-of-us/tlou-poster-sd-150x225.jpg?quality=70" rating="96" contentType="series" episodeCount="16" />
+                <ContentNode title="True Detective: Night Country" shortDescriptionLine1="True Detective" shortDescriptionLine2="Night Country - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/true-detective/s4-night-country-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/true-detective/s4-night-country-poster-sd-150x225.jpg?quality=70" rating="74" contentType="series" episodeCount="6" />
+                <ContentNode title="Slow Horses" shortDescriptionLine1="Slow Horses" shortDescriptionLine2="4 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/slow-horses/slow-horses-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/slow-horses/slow-horses-poster-sd-150x225.jpg?quality=70" rating="95" contentType="series" episodeCount="24" />
+                <ContentNode title="3 Body Problem" shortDescriptionLine1="3 Body Problem" shortDescriptionLine2="Season 1 - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/3-body-problem/3body-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/3-body-problem/3body-poster-sd-150x225.jpg?quality=70" rating="74" contentType="series" episodeCount="8" />
+                <ContentNode title="Hacks" shortDescriptionLine1="Hacks" shortDescriptionLine2="3 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/hacks/hacks-poster-hd-300x450.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/hacks/hacks-poster-sd-150x225.jpg?quality=70" rating="91" contentType="series" episodeCount="26" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 5: New Releases -->
+          <Group name="NewReleasesRow" visible="true" translation="[0,1310]">
+            <Label name="NewReleasesLabel" text="New Releases" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="NewReleasesRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="NewReleasesContent">
+                <ContentNode title="Challengers" shortDescriptionLine1="Challengers" shortDescriptionLine2="2024 - R - 2h 11m" hdPosterUrl="https://images.example-streaming.com/content/movies/challengers/challengers-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/challengers/challengers-poster-sd-200x113.jpg?quality=70" contentType="movie" releaseDate="2024-04-26" />
+                <ContentNode title="Civil War" shortDescriptionLine1="Civil War" shortDescriptionLine2="2024 - R - 1h 49m" hdPosterUrl="https://images.example-streaming.com/content/movies/civil-war/civil-war-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/civil-war/civil-war-poster-sd-200x113.jpg?quality=70" contentType="movie" releaseDate="2024-04-12" />
+                <ContentNode title="Monkey Man" shortDescriptionLine1="Monkey Man" shortDescriptionLine2="2024 - R - 2h 1m" hdPosterUrl="https://images.example-streaming.com/content/movies/monkey-man/monkey-man-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/monkey-man/monkey-man-poster-sd-200x113.jpg?quality=70" contentType="movie" releaseDate="2024-04-05" />
+                <ContentNode title="Godzilla x Kong" shortDescriptionLine1="Godzilla x Kong" shortDescriptionLine2="2024 - PG-13 - 1h 55m" hdPosterUrl="https://images.example-streaming.com/content/movies/godzilla-x-kong/gxk-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/godzilla-x-kong/gxk-poster-sd-200x113.jpg?quality=70" contentType="movie" releaseDate="2024-03-29" />
+                <ContentNode title="Ghostbusters: Frozen Empire" shortDescriptionLine1="Ghostbusters: Frozen Empire" shortDescriptionLine2="2024 - PG-13 - 1h 55m" hdPosterUrl="https://images.example-streaming.com/content/movies/ghostbusters-frozen-empire/ghostbusters-fe-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/ghostbusters-frozen-empire/ghostbusters-fe-poster-sd-200x113.jpg?quality=70" contentType="movie" releaseDate="2024-03-22" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 6: Action & Adventure -->
+          <Group name="ActionAdventureRow" visible="true" translation="[0,1560]">
+            <Label name="ActionAdventureLabel" text="Action &amp; Adventure" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <MarkupGrid name="ActionAdventureGrid" visible="true" translation="[60,40]" itemSize="[250,375]" itemSpacing="[20,20]" numColumns="7" numRows="1" focusable="true" drawFocusFeedback="true">
+              <ContentNode role="content" name="ActionAdventureContent">
+                <ContentNode title="Mad Max: Fury Road" shortDescriptionLine1="Mad Max: Fury Road" shortDescriptionLine2="2015 - R - 2h 0m" hdPosterUrl="https://images.example-streaming.com/content/movies/mad-max-fury-road/mad-max-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/mad-max-fury-road/mad-max-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Adventure, Sci-Fi" />
+                <ContentNode title="John Wick: Chapter 4" shortDescriptionLine1="John Wick: Chapter 4" shortDescriptionLine2="2023 - R - 2h 49m" hdPosterUrl="https://images.example-streaming.com/content/movies/john-wick-4/jw4-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/john-wick-4/jw4-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Crime, Thriller" />
+                <ContentNode title="Top Gun: Maverick" shortDescriptionLine1="Top Gun: Maverick" shortDescriptionLine2="2022 - PG-13 - 2h 11m" hdPosterUrl="https://images.example-streaming.com/content/movies/top-gun-maverick/tgm-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/top-gun-maverick/tgm-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Drama" />
+                <ContentNode title="Mission: Impossible - Dead Reckoning" shortDescriptionLine1="Mission: Impossible" shortDescriptionLine2="2023 - PG-13 - 2h 43m" hdPosterUrl="https://images.example-streaming.com/content/movies/mi-dead-reckoning/mi-dr-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/mi-dead-reckoning/mi-dr-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Adventure, Thriller" />
+                <ContentNode title="Everything Everywhere All at Once" shortDescriptionLine1="Everything Everywhere" shortDescriptionLine2="2022 - R - 2h 19m" hdPosterUrl="https://images.example-streaming.com/content/movies/eeaao/eeaao-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/eeaao/eeaao-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Adventure, Comedy" />
+                <ContentNode title="Spider-Man: Across the Spider-Verse" shortDescriptionLine1="Spider-Man: ATSV" shortDescriptionLine2="2023 - PG - 2h 20m" hdPosterUrl="https://images.example-streaming.com/content/movies/spiderverse-2/sv2-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/spiderverse-2/sv2-portrait-sd-125x188.jpg" contentType="movie" genres="Animation, Action, Adventure" />
+                <ContentNode title="The Batman" shortDescriptionLine1="The Batman" shortDescriptionLine2="2022 - PG-13 - 2h 56m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-batman/batman-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=3" sdPosterUrl="https://images.example-streaming.com/content/movies/the-batman/batman-portrait-sd-125x188.jpg" contentType="movie" genres="Action, Crime, Drama" />
+              </ContentNode>
+            </MarkupGrid>
+          </Group>
+
+          <!-- Row 7: Comedy -->
+          <Group name="ComedyRow" visible="true" translation="[0,1990]">
+            <Label name="ComedyLabel" text="Comedy" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="ComedyRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="ComedyContent">
+                <ContentNode title="Barbie" shortDescriptionLine1="Barbie" shortDescriptionLine2="2023 - PG-13 - 1h 54m" hdPosterUrl="https://images.example-streaming.com/content/movies/barbie/barbie-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/barbie/barbie-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Adventure, Comedy, Fantasy" />
+                <ContentNode title="Bottoms" shortDescriptionLine1="Bottoms" shortDescriptionLine2="2023 - R - 1h 31m" hdPosterUrl="https://images.example-streaming.com/content/movies/bottoms/bottoms-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/bottoms/bottoms-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Action, Comedy" />
+                <ContentNode title="No Hard Feelings" shortDescriptionLine1="No Hard Feelings" shortDescriptionLine2="2023 - R - 1h 43m" hdPosterUrl="https://images.example-streaming.com/content/movies/no-hard-feelings/nhf-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/no-hard-feelings/nhf-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Comedy, Romance" />
+                <ContentNode title="Theater Camp" shortDescriptionLine1="Theater Camp" shortDescriptionLine2="2023 - PG-13 - 1h 34m" hdPosterUrl="https://images.example-streaming.com/content/movies/theater-camp/theater-camp-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/theater-camp/theater-camp-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Comedy" />
+                <ContentNode title="Asteroid City" shortDescriptionLine1="Asteroid City" shortDescriptionLine2="2023 - PG-13 - 1h 45m" hdPosterUrl="https://images.example-streaming.com/content/movies/asteroid-city/asteroid-city-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/asteroid-city/asteroid-city-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Comedy, Drama, Romance" />
+                <ContentNode title="Joy Ride" shortDescriptionLine1="Joy Ride" shortDescriptionLine2="2023 - R - 1h 35m" hdPosterUrl="https://images.example-streaming.com/content/movies/joy-ride/joy-ride-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/joy-ride/joy-ride-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Adventure, Comedy" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 8: Documentaries -->
+          <Group name="DocumentariesRow" visible="true" translation="[0,2240]">
+            <Label name="DocumentariesLabel" text="Documentaries" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="DocumentariesRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="DocumentariesContent">
+                <ContentNode title="American Symphony" shortDescriptionLine1="American Symphony" shortDescriptionLine2="2023 - PG-13 - 1h 46m" hdPosterUrl="https://images.example-streaming.com/content/movies/american-symphony/american-symphony-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/american-symphony/american-symphony-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Documentary, Music" />
+                <ContentNode title="Still: A Michael J. Fox Movie" shortDescriptionLine1="Still: A Michael J. Fox Movie" shortDescriptionLine2="2023 - R - 1h 35m" hdPosterUrl="https://images.example-streaming.com/content/movies/still-mjf/still-mjf-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/still-mjf/still-mjf-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Documentary, Biography" />
+                <ContentNode title="20 Days in Mariupol" shortDescriptionLine1="20 Days in Mariupol" shortDescriptionLine2="2023 - NR - 1h 34m" hdPosterUrl="https://images.example-streaming.com/content/movies/20-days-mariupol/20-days-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/20-days-mariupol/20-days-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Documentary, News, War" />
+                <ContentNode title="Beyond Utopia" shortDescriptionLine1="Beyond Utopia" shortDescriptionLine2="2023 - NR - 1h 55m" hdPosterUrl="https://images.example-streaming.com/content/movies/beyond-utopia/beyond-utopia-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/beyond-utopia/beyond-utopia-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Documentary" />
+                <ContentNode title="The Eternal Memory" shortDescriptionLine1="The Eternal Memory" shortDescriptionLine2="2023 - NR - 1h 25m" hdPosterUrl="https://images.example-streaming.com/content/movies/eternal-memory/eternal-memory-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/movies/eternal-memory/eternal-memory-poster-sd-200x113.jpg?quality=70" contentType="movie" genres="Documentary" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 9: Recently Added -->
+          <Group name="RecentlyAddedRow" visible="true" translation="[0,2490]">
+            <Label name="RecentlyAddedLabel" text="Recently Added" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <MarkupGrid name="RecentlyAddedGrid" visible="true" translation="[60,40]" itemSize="[250,375]" itemSpacing="[20,20]" numColumns="7" numRows="1" focusable="true" drawFocusFeedback="true">
+              <ContentNode role="content" name="RecentlyAddedContent">
+                <ContentNode title="Anatomy of a Fall" shortDescriptionLine1="Anatomy of a Fall" shortDescriptionLine2="2023 - R - 2h 32m" hdPosterUrl="https://images.example-streaming.com/content/movies/anatomy-of-a-fall/anatomy-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/anatomy-of-a-fall/anatomy-portrait-sd-125x188.jpg" contentType="movie" genres="Crime, Drama, Thriller" addedDate="2024-04-01" />
+                <ContentNode title="Past Lives" shortDescriptionLine1="Past Lives" shortDescriptionLine2="2023 - PG-13 - 1h 45m" hdPosterUrl="https://images.example-streaming.com/content/movies/past-lives/past-lives-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/past-lives/past-lives-portrait-sd-125x188.jpg" contentType="movie" genres="Drama, Romance" addedDate="2024-03-28" />
+                <ContentNode title="The Zone of Interest" shortDescriptionLine1="The Zone of Interest" shortDescriptionLine2="2023 - PG-13 - 1h 45m" hdPosterUrl="https://images.example-streaming.com/content/movies/zone-of-interest/zone-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/zone-of-interest/zone-portrait-sd-125x188.jpg" contentType="movie" genres="Drama, History, War" addedDate="2024-03-25" />
+                <ContentNode title="Saltburn" shortDescriptionLine1="Saltburn" shortDescriptionLine2="2023 - R - 2h 7m" hdPosterUrl="https://images.example-streaming.com/content/movies/saltburn/saltburn-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/saltburn/saltburn-portrait-sd-125x188.jpg" contentType="movie" genres="Comedy, Drama, Thriller" addedDate="2024-03-20" />
+                <ContentNode title="May December" shortDescriptionLine1="May December" shortDescriptionLine2="2023 - R - 1h 57m" hdPosterUrl="https://images.example-streaming.com/content/movies/may-december/may-december-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/may-december/may-december-portrait-sd-125x188.jpg" contentType="movie" genres="Comedy, Drama" addedDate="2024-03-15" />
+                <ContentNode title="All of Us Strangers" shortDescriptionLine1="All of Us Strangers" shortDescriptionLine2="2023 - R - 1h 45m" hdPosterUrl="https://images.example-streaming.com/content/movies/all-of-us-strangers/all-strangers-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/all-of-us-strangers/all-strangers-portrait-sd-125x188.jpg" contentType="movie" genres="Drama, Fantasy, Romance" addedDate="2024-03-10" />
+                <ContentNode title="The Iron Claw" shortDescriptionLine1="The Iron Claw" shortDescriptionLine2="2023 - R - 2h 12m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-iron-claw/iron-claw-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=1" sdPosterUrl="https://images.example-streaming.com/content/movies/the-iron-claw/iron-claw-portrait-sd-125x188.jpg" contentType="movie" genres="Biography, Drama, Sport" addedDate="2024-03-05" />
+              </ContentNode>
+            </MarkupGrid>
+          </Group>
+
+          <!-- Row 10: Because You Watched Breaking Bad -->
+          <Group name="BecauseYouWatchedRow" visible="true" translation="[0,2920]">
+            <Label name="BecauseYouWatchedLabel" text="Because You Watched: Breaking Bad" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="BecauseYouWatchedRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="BecauseYouWatchedContent">
+                <ContentNode title="Ozark" shortDescriptionLine1="Ozark" shortDescriptionLine2="4 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/ozark/ozark-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/ozark/ozark-poster-sd-200x113.jpg?quality=70" contentType="series" />
+                <ContentNode title="Narcos" shortDescriptionLine1="Narcos" shortDescriptionLine2="3 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/narcos/narcos-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/narcos/narcos-poster-sd-200x113.jpg?quality=70" contentType="series" />
+                <ContentNode title="Fargo" shortDescriptionLine1="Fargo" shortDescriptionLine2="5 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/fargo/fargo-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/fargo/fargo-poster-sd-200x113.jpg?quality=70" contentType="series" />
+                <ContentNode title="The Wire" shortDescriptionLine1="The Wire" shortDescriptionLine2="5 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/the-wire/wire-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/the-wire/wire-poster-sd-200x113.jpg?quality=70" contentType="series" />
+                <ContentNode title="Peaky Blinders" shortDescriptionLine1="Peaky Blinders" shortDescriptionLine2="6 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/peaky-blinders/peaky-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/peaky-blinders/peaky-poster-sd-200x113.jpg?quality=70" contentType="series" />
+                <ContentNode title="The Sopranos" shortDescriptionLine1="The Sopranos" shortDescriptionLine2="6 Seasons - TV-MA" hdPosterUrl="https://images.example-streaming.com/content/shows/the-sopranos/sopranos-poster-hd-400x225.jpg?quality=80&amp;format=webp" sdPosterUrl="https://images.example-streaming.com/content/shows/the-sopranos/sopranos-poster-sd-200x113.jpg?quality=70" contentType="series" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+        </Group>
+
+          <!-- Row 11: Sci-Fi & Fantasy -->
+          <Group name="SciFiFantasyRow" visible="true" translation="[0,3170]">
+            <Label name="SciFiFantasyLabel" text="Sci-Fi &amp; Fantasy" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <MarkupGrid name="SciFiFantasyGrid" visible="true" translation="[60,40]" itemSize="[250,375]" itemSpacing="[20,20]" numColumns="7" numRows="1" focusable="true" drawFocusFeedback="true">
+              <ContentNode role="content" name="SciFiFantasyContent">
+                <ContentNode title="Dune: Part Two" shortDescriptionLine1="Dune: Part Two" shortDescriptionLine2="2024 - PG-13 - 2h 46m" hdPosterUrl="https://images.example-streaming.com/content/movies/dune-part-two/dune2-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/dune-part-two/dune2-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Action, Adventure, Drama, Sci-Fi" />
+                <ContentNode title="The Creator" shortDescriptionLine1="The Creator" shortDescriptionLine2="2023 - PG-13 - 2h 13m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-creator/creator-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/the-creator/creator-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Action, Adventure, Drama, Sci-Fi" />
+                <ContentNode title="Rebel Moon" shortDescriptionLine1="Rebel Moon" shortDescriptionLine2="2023 - PG-13 - 2h 14m" hdPosterUrl="https://images.example-streaming.com/content/movies/rebel-moon/rebel-moon-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/rebel-moon/rebel-moon-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Action, Drama, Fantasy, Sci-Fi" />
+                <ContentNode title="65" shortDescriptionLine1="65" shortDescriptionLine2="2023 - PG-13 - 1h 33m" hdPosterUrl="https://images.example-streaming.com/content/movies/65/65-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/65/65-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Action, Adventure, Sci-Fi, Thriller" />
+                <ContentNode title="Guardians of the Galaxy Vol. 3" shortDescriptionLine1="Guardians of the Galaxy 3" shortDescriptionLine2="2023 - PG-13 - 2h 30m" hdPosterUrl="https://images.example-streaming.com/content/movies/gotg-vol3/gotg3-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/gotg-vol3/gotg3-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Action, Adventure, Comedy, Sci-Fi" />
+                <ContentNode title="Asteroid City" shortDescriptionLine1="Asteroid City" shortDescriptionLine2="2023 - PG-13 - 1h 45m" hdPosterUrl="https://images.example-streaming.com/content/movies/asteroid-city/asteroid-city-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/asteroid-city/asteroid-city-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Comedy, Drama, Romance, Sci-Fi" />
+                <ContentNode title="Nope" shortDescriptionLine1="Nope" shortDescriptionLine2="2022 - R - 2h 10m" hdPosterUrl="https://images.example-streaming.com/content/movies/nope/nope-scifi-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;v=5&amp;category=scifi" sdPosterUrl="https://images.example-streaming.com/content/movies/nope/nope-scifi-portrait-sd-125x188.jpg?quality=70&amp;category=scifi" contentType="movie" genres="Horror, Mystery, Sci-Fi" />
+              </ContentNode>
+            </MarkupGrid>
+          </Group>
+
+          <!-- Row 12: Award Winners -->
+          <Group name="AwardWinnersRow" visible="true" translation="[0,3600]">
+            <Label name="AwardWinnersLabel" text="Award Winners" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="AwardWinnersRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="AwardWinnersContent">
+                <ContentNode title="Everything Everywhere All at Once" shortDescriptionLine1="Everything Everywhere All at Once" shortDescriptionLine2="2022 - R - 2h 19m - Best Picture 2023" hdPosterUrl="https://images.example-streaming.com/content/movies/eeaao/eeaao-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/eeaao/eeaao-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="94" genres="Action, Adventure, Comedy" awards="Best Picture, Best Director, Best Actress" />
+                <ContentNode title="CODA" shortDescriptionLine1="CODA" shortDescriptionLine2="2021 - PG-13 - 1h 51m - Best Picture 2022" hdPosterUrl="https://images.example-streaming.com/content/movies/coda/coda-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/coda/coda-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="85" genres="Comedy, Drama, Music" awards="Best Picture, Best Supporting Actor, Best Adapted Screenplay" />
+                <ContentNode title="Nomadland" shortDescriptionLine1="Nomadland" shortDescriptionLine2="2020 - R - 1h 47m - Best Picture 2021" hdPosterUrl="https://images.example-streaming.com/content/movies/nomadland/nomadland-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/nomadland/nomadland-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="93" genres="Drama" awards="Best Picture, Best Director, Best Actress" />
+                <ContentNode title="Parasite" shortDescriptionLine1="Parasite" shortDescriptionLine2="2019 - R - 2h 12m - Best Picture 2020" hdPosterUrl="https://images.example-streaming.com/content/movies/parasite/parasite-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/parasite/parasite-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="99" genres="Comedy, Drama, Thriller" awards="Best Picture, Best Director, Best Original Screenplay, Best International Feature Film" />
+                <ContentNode title="Green Book" shortDescriptionLine1="Green Book" shortDescriptionLine2="2018 - PG-13 - 2h 10m - Best Picture 2019" hdPosterUrl="https://images.example-streaming.com/content/movies/green-book/green-book-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/green-book/green-book-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="82" genres="Biography, Comedy, Drama, Music" awards="Best Picture, Best Supporting Actor, Best Original Screenplay" />
+                <ContentNode title="The Shape of Water" shortDescriptionLine1="The Shape of Water" shortDescriptionLine2="2017 - R - 2h 3m - Best Picture 2018" hdPosterUrl="https://images.example-streaming.com/content/movies/shape-of-water/shape-water-awards-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;badge=oscar" sdPosterUrl="https://images.example-streaming.com/content/movies/shape-of-water/shape-water-awards-poster-sd-200x113.jpg?quality=70&amp;badge=oscar" contentType="movie" rating="92" genres="Adventure, Drama, Fantasy" awards="Best Picture, Best Director, Best Original Score, Best Production Design" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+          <!-- Row 13: International Cinema -->
+          <Group name="InternationalCinemaRow" visible="true" translation="[0,3870]">
+            <Label name="InternationalCinemaLabel" text="International Cinema" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,0]" />
+            <RowList name="InternationalCinemaRowList" visible="true" translation="[60,40]" itemSize="[1800,220]" numRows="1" itemSpacing="[0,0]" focusable="true">
+              <ContentNode role="content" name="InternationalCinemaContent">
+                <ContentNode title="Perfect Days" shortDescriptionLine1="Perfect Days" shortDescriptionLine2="2023 - NR - 2h 4m - Japan" hdPosterUrl="https://images.example-streaming.com/content/movies/perfect-days/perfect-days-intl-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;region=intl" sdPosterUrl="https://images.example-streaming.com/content/movies/perfect-days/perfect-days-intl-poster-sd-200x113.jpg?quality=70&amp;region=intl" contentType="movie" rating="95" genres="Drama" language="Japanese" />
+                <ContentNode title="Anatomy of a Fall" shortDescriptionLine1="Anatomy of a Fall" shortDescriptionLine2="2023 - R - 2h 32m - France" hdPosterUrl="https://images.example-streaming.com/content/movies/anatomy-of-a-fall/anatomy-intl-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;region=intl" sdPosterUrl="https://images.example-streaming.com/content/movies/anatomy-of-a-fall/anatomy-intl-poster-sd-200x113.jpg?quality=70&amp;region=intl" contentType="movie" rating="96" genres="Crime, Drama, Thriller" language="French" />
+                <ContentNode title="The Teachers' Lounge" shortDescriptionLine1="The Teachers' Lounge" shortDescriptionLine2="2023 - NR - 1h 38m - Germany" hdPosterUrl="https://images.example-streaming.com/content/movies/teachers-lounge/teachers-lounge-intl-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;region=intl" sdPosterUrl="https://images.example-streaming.com/content/movies/teachers-lounge/teachers-lounge-intl-poster-sd-200x113.jpg?quality=70&amp;region=intl" contentType="movie" rating="90" genres="Drama, Thriller" language="German" />
+                <ContentNode title="Society of the Snow" shortDescriptionLine1="Society of the Snow" shortDescriptionLine2="2023 - R - 2h 24m - Spain" hdPosterUrl="https://images.example-streaming.com/content/movies/society-snow/society-snow-intl-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;region=intl" sdPosterUrl="https://images.example-streaming.com/content/movies/society-snow/society-snow-intl-poster-sd-200x113.jpg?quality=70&amp;region=intl" contentType="movie" rating="88" genres="Adventure, Drama, History" language="Spanish" />
+                <ContentNode title="Io Capitano" shortDescriptionLine1="Io Capitano" shortDescriptionLine2="2023 - NR - 2h 1m - Italy" hdPosterUrl="https://images.example-streaming.com/content/movies/io-capitano/io-capitano-intl-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;region=intl" sdPosterUrl="https://images.example-streaming.com/content/movies/io-capitano/io-capitano-intl-poster-sd-200x113.jpg?quality=70&amp;region=intl" contentType="movie" rating="82" genres="Adventure, Drama" language="Italian" />
+              </ContentNode>
+            </RowList>
+          </Group>
+
+        <!-- Footer / branding strip -->
+        <Group name="FooterStrip" visible="true" translation="[0,3200]" opacity="0.6">
+          <Rectangle name="FooterBg" width="1920" height="60" color="#0a0a0a" translation="[0,0]" />
+          <Label name="FooterText" text="StreamFlix  |  Terms of Use  |  Privacy Policy  |  Help  |  v4.2.1 build 20240401" font="font:SmallestSystemFont" color="#666666" width="1920" horizAlign="center" vertAlign="center" height="60" translation="[0,0]" />
+        </Group>
+
+      </Group>
+
+      <!-- ==================== CATEGORY SCREEN (hidden, preloaded) ==================== -->
+      <Group name="CategoryScreen" visible="false" opacity="0.0" translation="[1920,0]">
+
+        <Rectangle name="CategoryBg" width="1920" height="1080" color="#0f0f1e" translation="[0,0]" />
+
+        <Group name="CategoryHeader" translation="[0,0]">
+          <Rectangle width="1920" height="90" color="#0d0d1a" opacity="0.95" translation="[0,0]" />
+          <Label name="CategoryBackButton" text="&lt; Back" font="font:SmallBoldSystemFont" color="#ffffff" translation="[60,30]" />
+          <Label name="CategoryTitle" text="Movies" font="font:MediumBoldSystemFont" color="#ffffff" width="1920" horizAlign="center" translation="[0,25]" />
+        </Group>
+
+        <Group name="CategoryFilterBar" translation="[60,110]">
+          <LayoutGroup name="CategoryFilters" layoutDirection="horiz" itemSpacings="[15]">
+            <Group name="FilterGenreButton" translation="[0,0]">
+              <Rectangle width="120" height="40" color="#2a2a3e" cornerRadius="20.0" />
+              <Label text="Genre" font="font:SmallSystemFont" color="#cccccc" width="120" height="40" horizAlign="center" vertAlign="center" />
+            </Group>
+            <Group name="FilterYearButton" translation="[0,0]">
+              <Rectangle width="100" height="40" color="#2a2a3e" cornerRadius="20.0" />
+              <Label text="Year" font="font:SmallSystemFont" color="#cccccc" width="100" height="40" horizAlign="center" vertAlign="center" />
+            </Group>
+            <Group name="FilterRatingButton" translation="[0,0]">
+              <Rectangle width="120" height="40" color="#2a2a3e" cornerRadius="20.0" />
+              <Label text="Rating" font="font:SmallSystemFont" color="#cccccc" width="120" height="40" horizAlign="center" vertAlign="center" />
+            </Group>
+            <Group name="FilterSortButton" translation="[0,0]">
+              <Rectangle width="130" height="40" color="#2a2a3e" cornerRadius="20.0" />
+              <Label text="Sort By" font="font:SmallSystemFont" color="#cccccc" width="130" height="40" horizAlign="center" vertAlign="center" />
+            </Group>
+          </LayoutGroup>
+        </Group>
+
+        <MarkupGrid name="CategoryGrid" visible="true" translation="[60,170]" itemSize="[250,420]" itemSpacing="[20,30]" numColumns="7" numRows="3" focusable="true" drawFocusFeedback="true" vertFocusAnimationStyle="fixedFocusWrap" horizFocusAnimationStyle="fixedFocusWrap">
+          <ContentNode role="content" name="CategoryGridContent">
+            <ContentNode title="Dune" shortDescriptionLine1="Dune" shortDescriptionLine2="2021 - PG-13 - 2h 35m" hdPosterUrl="https://images.example-streaming.com/content/movies/dune/dune-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/dune/dune-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="No Country for Old Men" shortDescriptionLine1="No Country for Old Men" shortDescriptionLine2="2007 - R - 2h 2m" hdPosterUrl="https://images.example-streaming.com/content/movies/no-country/no-country-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/no-country/no-country-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Blade Runner 2049" shortDescriptionLine1="Blade Runner 2049" shortDescriptionLine2="2017 - R - 2h 44m" hdPosterUrl="https://images.example-streaming.com/content/movies/blade-runner-2049/br2049-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/blade-runner-2049/br2049-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Arrival" shortDescriptionLine1="Arrival" shortDescriptionLine2="2016 - PG-13 - 1h 56m" hdPosterUrl="https://images.example-streaming.com/content/movies/arrival/arrival-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/arrival/arrival-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Parasite" shortDescriptionLine1="Parasite" shortDescriptionLine2="2019 - R - 2h 12m" hdPosterUrl="https://images.example-streaming.com/content/movies/parasite/parasite-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/parasite/parasite-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Whiplash" shortDescriptionLine1="Whiplash" shortDescriptionLine2="2014 - R - 1h 46m" hdPosterUrl="https://images.example-streaming.com/content/movies/whiplash/whiplash-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/whiplash/whiplash-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Get Out" shortDescriptionLine1="Get Out" shortDescriptionLine2="2017 - R - 1h 44m" hdPosterUrl="https://images.example-streaming.com/content/movies/get-out/get-out-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/get-out/get-out-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="La La Land" shortDescriptionLine1="La La Land" shortDescriptionLine2="2016 - PG-13 - 2h 8m" hdPosterUrl="https://images.example-streaming.com/content/movies/la-la-land/lll-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/la-la-land/lll-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Moonlight" shortDescriptionLine1="Moonlight" shortDescriptionLine2="2016 - R - 1h 51m" hdPosterUrl="https://images.example-streaming.com/content/movies/moonlight/moonlight-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/moonlight/moonlight-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="The Grand Budapest Hotel" shortDescriptionLine1="The Grand Budapest Hotel" shortDescriptionLine2="2014 - R - 1h 39m" hdPosterUrl="https://images.example-streaming.com/content/movies/grand-budapest/grand-budapest-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/grand-budapest/grand-budapest-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Ex Machina" shortDescriptionLine1="Ex Machina" shortDescriptionLine2="2014 - R - 1h 48m" hdPosterUrl="https://images.example-streaming.com/content/movies/ex-machina/ex-machina-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/ex-machina/ex-machina-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Birdman" shortDescriptionLine1="Birdman" shortDescriptionLine2="2014 - R - 1h 59m" hdPosterUrl="https://images.example-streaming.com/content/movies/birdman/birdman-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/birdman/birdman-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="The Revenant" shortDescriptionLine1="The Revenant" shortDescriptionLine2="2015 - R - 2h 36m" hdPosterUrl="https://images.example-streaming.com/content/movies/the-revenant/revenant-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/the-revenant/revenant-cat-portrait-sd-125x188.jpg" contentType="movie" />
+            <ContentNode title="Hereditary" shortDescriptionLine1="Hereditary" shortDescriptionLine2="2018 - R - 2h 7m" hdPosterUrl="https://images.example-streaming.com/content/movies/hereditary/hereditary-cat-portrait-hd-250x375.jpg?quality=80&amp;format=webp&amp;cache=v4" sdPosterUrl="https://images.example-streaming.com/content/movies/hereditary/hereditary-cat-portrait-sd-125x188.jpg" contentType="movie" />
+          </ContentNode>
+        </MarkupGrid>
+
+        <Group name="CategoryPageIndicator" translation="[860,1020]">
+          <Label text="Page 1 of 5" font="font:SmallSystemFont" color="#888888" width="200" horizAlign="center" />
+        </Group>
+
+      </Group>
+
+      <!-- ==================== DETAIL SCREEN (hidden) ==================== -->
+      <Group name="DetailScreen" visible="false" opacity="0.0" translation="[1920,0]">
+
+        <Rectangle name="DetailBg" width="1920" height="1080" color="#0a0a14" translation="[0,0]" />
+
+        <Group name="DetailBackdropContainer" translation="[0,0]">
+          <Poster name="DetailBackdrop" uri="https://images.example-streaming.com/content/movies/placeholder/detail-backdrop-1920x800.jpg?quality=85&amp;format=webp&amp;blur=20" width="1920" height="800" loadingBitmapUri="pkg:/images/detail-backdrop-placeholder.png" translation="[0,0]" />
+          <Rectangle name="DetailBackdropGradient" width="1920" height="800" color="#0a0a14" opacity="0.6" translation="[0,0]" />
+          <Rectangle name="DetailBackdropBottomFade" width="1920" height="200" color="#0a0a14" opacity="0.9" translation="[0,600]" />
+        </Group>
+
+        <Group name="DetailPosterGroup" translation="[80,150]">
+          <Poster name="DetailPoster" uri="https://images.example-streaming.com/content/movies/placeholder/detail-poster-300x450.jpg?quality=90&amp;format=webp" width="300" height="450" loadingBitmapUri="pkg:/images/poster-placeholder-300x450.png" translation="[0,0]" />
+          <Rectangle name="DetailPosterBorder" width="304" height="454" color="#333333" opacity="0.5" translation="[-2,-2]" />
+        </Group>
+
+        <Group name="DetailInfoGroup" translation="[420,150]">
+          <Label name="DetailTitle" text="Movie Title" font="font:LargeBoldSystemFont" color="#ffffff" width="1400" height="60" translation="[0,0]" />
+          <LayoutGroup name="DetailMetaRow" layoutDirection="horiz" itemSpacings="[15]" translation="[0,70]">
+            <Label text="2024" font="font:SmallSystemFont" color="#aaaaaa" />
+            <Label text="|" font="font:SmallSystemFont" color="#555555" />
+            <Label text="PG-13" font="font:SmallSystemFont" color="#aaaaaa" />
+            <Label text="|" font="font:SmallSystemFont" color="#555555" />
+            <Label text="2h 30m" font="font:SmallSystemFont" color="#aaaaaa" />
+            <Label text="|" font="font:SmallSystemFont" color="#555555" />
+            <Label text="Action, Drama" font="font:SmallSystemFont" color="#aaaaaa" />
+          </LayoutGroup>
+          <Group name="DetailRatingGroup" translation="[0,110]">
+            <Rectangle width="60" height="30" color="#e6b91e" cornerRadius="4.0" />
+            <Label text="IMDb" font="font:SmallestBoldSystemFont" color="#000000" width="60" height="30" horizAlign="center" vertAlign="center" />
+            <Label name="DetailRatingValue" text="8.7" font="font:SmallBoldSystemFont" color="#ffffff" translation="[70,2]" />
+            <Label name="DetailRatingCount" text="(1.2M)" font="font:SmallSystemFont" color="#888888" translation="[110,4]" />
+          </Group>
+          <Label name="DetailDescription" text="A gripping tale of heroism and sacrifice that spans decades. When a mysterious force threatens to unravel the fabric of reality, a reluctant hero must confront their deepest fears and forge unlikely alliances to save everything they hold dear. Featuring stunning visual effects and an award-winning performance." font="font:SmallSystemFont" color="#cccccc" width="1100" height="100" maxLines="4" wrap="true" translation="[0,160]" />
+          <LayoutGroup name="DetailActionButtons" layoutDirection="horiz" itemSpacings="[15]" translation="[0,280]">
+            <Group name="DetailPlayButton">
+              <Rectangle width="180" height="50" color="#e50914" cornerRadius="4.0" />
+              <Label text="Play" font="font:SmallBoldSystemFont" color="#ffffff" width="180" height="50" horizAlign="center" vertAlign="center" />
+            </Group>
+            <Group name="DetailTrailerButton">
+              <Rectangle width="180" height="50" color="#333333" cornerRadius="4.0" />
+              <Label text="Trailer" font="font:SmallBoldSystemFont" color="#ffffff" width="180" height="50" horizAlign="center" vertAlign="center" />
+            </Group>
+            <Group name="DetailAddToListButton">
+              <Rectangle width="180" height="50" color="#333333" cornerRadius="4.0" />
+              <Label text="+ My List" font="font:SmallBoldSystemFont" color="#ffffff" width="180" height="50" horizAlign="center" vertAlign="center" />
+            </Group>
+          </LayoutGroup>
+        </Group>
+
+        <Group name="DetailCastSection" translation="[80,650]">
+          <Label name="DetailCastLabel" text="Cast &amp; Crew" font="font:SmallBoldSystemFont" color="#ffffff" translation="[0,0]" />
+          <LayoutGroup name="DetailCastList" layoutDirection="horiz" itemSpacings="[30]" translation="[0,40]">
+            <Group name="CastMember1">
+              <Poster uri="https://images.example-streaming.com/people/actor-001-headshot-100x100.jpg?quality=80&amp;format=webp&amp;fit=face" width="80" height="80" loadingBitmapUri="pkg:/images/avatar-placeholder.png" translation="[0,0]" />
+              <Label text="John Smith" font="font:SmallestSystemFont" color="#cccccc" width="80" horizAlign="center" translation="[0,85]" />
+              <Label text="Lead" font="font:SmallestSystemFont" color="#888888" width="80" horizAlign="center" translation="[0,105]" />
+            </Group>
+            <Group name="CastMember2">
+              <Poster uri="https://images.example-streaming.com/people/actor-002-headshot-100x100.jpg?quality=80&amp;format=webp&amp;fit=face" width="80" height="80" loadingBitmapUri="pkg:/images/avatar-placeholder.png" translation="[0,0]" />
+              <Label text="Jane Doe" font="font:SmallestSystemFont" color="#cccccc" width="80" horizAlign="center" translation="[0,85]" />
+              <Label text="Co-Star" font="font:SmallestSystemFont" color="#888888" width="80" horizAlign="center" translation="[0,105]" />
+            </Group>
+            <Group name="CastMember3">
+              <Poster uri="https://images.example-streaming.com/people/actor-003-headshot-100x100.jpg?quality=80&amp;format=webp&amp;fit=face" width="80" height="80" loadingBitmapUri="pkg:/images/avatar-placeholder.png" translation="[0,0]" />
+              <Label text="Alex Johnson" font="font:SmallestSystemFont" color="#cccccc" width="80" horizAlign="center" translation="[0,85]" />
+              <Label text="Supporting" font="font:SmallestSystemFont" color="#888888" width="80" horizAlign="center" translation="[0,105]" />
+            </Group>
+            <Group name="CastMember4">
+              <Poster uri="https://images.example-streaming.com/people/actor-004-headshot-100x100.jpg?quality=80&amp;format=webp&amp;fit=face" width="80" height="80" loadingBitmapUri="pkg:/images/avatar-placeholder.png" translation="[0,0]" />
+              <Label text="Maria Garcia" font="font:SmallestSystemFont" color="#cccccc" width="80" horizAlign="center" translation="[0,85]" />
+              <Label text="Supporting" font="font:SmallestSystemFont" color="#888888" width="80" horizAlign="center" translation="[0,105]" />
+            </Group>
+            <Group name="CastMember5">
+              <Poster uri="https://images.example-streaming.com/people/director-001-headshot-100x100.jpg?quality=80&amp;format=webp&amp;fit=face" width="80" height="80" loadingBitmapUri="pkg:/images/avatar-placeholder.png" translation="[0,0]" />
+              <Label text="Chris Lee" font="font:SmallestSystemFont" color="#cccccc" width="80" horizAlign="center" translation="[0,85]" />
+              <Label text="Director" font="font:SmallestSystemFont" color="#888888" width="80" horizAlign="center" translation="[0,105]" />
+            </Group>
+          </LayoutGroup>
+        </Group>
+
+        <Group name="DetailRelatedSection" translation="[80,830]">
+          <Label name="DetailRelatedLabel" text="More Like This" font="font:SmallBoldSystemFont" color="#ffffff" translation="[0,0]" />
+          <RowList name="DetailRelatedRowList" visible="true" translation="[0,40]" itemSize="[1760,200]" numRows="1" focusable="true">
+            <ContentNode role="content" name="DetailRelatedContent">
+              <ContentNode title="Similar Movie 1" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-1/similar1-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-1/similar1-poster-sd-200x113.jpg" contentType="movie" />
+              <ContentNode title="Similar Movie 2" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-2/similar2-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-2/similar2-poster-sd-200x113.jpg" contentType="movie" />
+              <ContentNode title="Similar Movie 3" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-3/similar3-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-3/similar3-poster-sd-200x113.jpg" contentType="movie" />
+              <ContentNode title="Similar Movie 4" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-4/similar4-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-4/similar4-poster-sd-200x113.jpg" contentType="movie" />
+              <ContentNode title="Similar Movie 5" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-5/similar5-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-5/similar5-poster-sd-200x113.jpg" contentType="movie" />
+              <ContentNode title="Similar Movie 6" hdPosterUrl="https://images.example-streaming.com/content/movies/similar-6/similar6-poster-hd-400x225.jpg?quality=80&amp;format=webp&amp;rec=collaborative-filtering-v3" sdPosterUrl="https://images.example-streaming.com/content/movies/similar-6/similar6-poster-sd-200x113.jpg" contentType="movie" />
+            </ContentNode>
+          </RowList>
+        </Group>
+
+      </Group>
+
+      <!-- ==================== VIDEO PLAYER SCREEN (hidden) ==================== -->
+      <Group name="VideoPlayerScreen" visible="false" opacity="0.0" translation="[0,0]">
+
+        <Video name="VideoPlayer" visible="true" width="1920" height="1080" translation="[0,0]" state="none" position="0" duration="0" contentIsPlaylist="false" enableTrickPlay="true" enableUI="false" mute="false" loop="false" notificationInterval="1" />
+
+        <Group name="VideoOverlay" visible="false" opacity="0.0" translation="[0,0]">
+          <Rectangle name="VideoOverlayBg" width="1920" height="1080" color="#000000" opacity="0.7" translation="[0,0]" />
+
+          <Group name="VideoTopBar" translation="[0,0]">
+            <Rectangle width="1920" height="120" color="#000000" opacity="0.8" translation="[0,0]" />
+            <Label name="VideoTitle" text="" font="font:MediumBoldSystemFont" color="#ffffff" translation="[60,20]" width="1600" />
+            <Label name="VideoSubtitle" text="" font="font:SmallSystemFont" color="#aaaaaa" translation="[60,60]" width="1600" />
+          </Group>
+
+          <Group name="VideoControls" translation="[0,900]">
+            <Rectangle width="1920" height="180" color="#000000" opacity="0.8" translation="[0,0]" />
+
+            <Group name="VideoProgressBar" translation="[60,20]">
+              <Rectangle name="VideoProgressBg" width="1800" height="6" color="#333333" cornerRadius="3.0" translation="[0,0]" />
+              <Rectangle name="VideoProgressFill" width="0" height="6" color="#e50914" cornerRadius="3.0" translation="[0,0]" />
+              <Rectangle name="VideoProgressHandle" width="16" height="16" color="#ffffff" cornerRadius="8.0" translation="[-8,-5]" />
+            </Group>
+
+            <LayoutGroup name="VideoTimeLabels" layoutDirection="horiz" translation="[60,40]">
+              <Label name="VideoCurrentTime" text="0:00" font="font:SmallSystemFont" color="#ffffff" width="80" />
+              <Label name="VideoSeparator" text="/" font="font:SmallSystemFont" color="#666666" width="20" horizAlign="center" />
+              <Label name="VideoTotalTime" text="0:00" font="font:SmallSystemFont" color="#aaaaaa" width="80" />
+            </LayoutGroup>
+
+            <LayoutGroup name="VideoControlButtons" layoutDirection="horiz" itemSpacings="[40]" horizAlignment="center" translation="[760,80]">
+              <Group name="VideoSkipBackButton">
+                <Poster uri="pkg:/images/controls/skip-back-10.png" width="40" height="40" />
+              </Group>
+              <Group name="VideoPlayPauseButton">
+                <Poster uri="pkg:/images/controls/play.png" width="50" height="50" />
+              </Group>
+              <Group name="VideoSkipForwardButton">
+                <Poster uri="pkg:/images/controls/skip-forward-10.png" width="40" height="40" />
+              </Group>
+            </LayoutGroup>
+
+            <LayoutGroup name="VideoSecondaryControls" layoutDirection="horiz" itemSpacings="[30]" translation="[1500,80]">
+              <Group name="VideoSubtitleButton">
+                <Poster uri="pkg:/images/controls/subtitles.png" width="30" height="30" />
+              </Group>
+              <Group name="VideoAudioButton">
+                <Poster uri="pkg:/images/controls/audio.png" width="30" height="30" />
+              </Group>
+              <Group name="VideoSettingsButton">
+                <Poster uri="pkg:/images/controls/settings-gear.png" width="30" height="30" />
+              </Group>
+            </LayoutGroup>
+          </Group>
+
+          <!-- Up Next panel -->
+          <Group name="VideoUpNext" visible="false" translation="[1400,650]">
+            <Rectangle width="460" height="220" color="#1a1a2e" opacity="0.95" cornerRadius="8.0" translation="[0,0]" />
+            <Label text="Up Next" font="font:SmallBoldSystemFont" color="#ffffff" translation="[20,15]" />
+            <Poster name="UpNextPoster" uri="https://images.example-streaming.com/content/shows/placeholder/up-next-poster-200x113.jpg?quality=80&amp;format=webp" width="200" height="113" translation="[20,50]" loadingBitmapUri="pkg:/images/placeholder-200x113.png" />
+            <Label name="UpNextTitle" text="Next Episode Title" font="font:SmallBoldSystemFont" color="#ffffff" width="200" translation="[240,50]" />
+            <Label name="UpNextDescription" text="S1 E2 - Episode description goes here..." font="font:SmallestSystemFont" color="#aaaaaa" width="200" maxLines="2" wrap="true" translation="[240,80]" />
+            <Group name="UpNextPlayButton" translation="[240,140]">
+              <Rectangle width="120" height="35" color="#e50914" cornerRadius="4.0" />
+              <Label text="Play Now" font="font:SmallestBoldSystemFont" color="#ffffff" width="120" height="35" horizAlign="center" vertAlign="center" />
+            </Group>
+          </Group>
+        </Group>
+
+        <!-- Buffering indicator -->
+        <Group name="VideoBuffering" visible="false" translation="[860,440]">
+          <BusySpinner name="VideoBufferSpinner" visible="true" uri="pkg:/images/spinner-large.png" poster="pkg:/images/spinner-large.png" width="200" height="200" translation="[0,0]" clockwise="true" spinInterval="0.8" control="stop" />
+        </Group>
+
+        <!-- Error overlay -->
+        <Group name="VideoErrorOverlay" visible="false" translation="[0,0]">
+          <Rectangle width="1920" height="1080" color="#000000" opacity="0.9" translation="[0,0]" />
+          <Group translation="[660,400]">
+            <Poster uri="pkg:/images/error-icon-large.png" width="100" height="100" translation="[200,0]" />
+            <Label name="VideoErrorTitle" text="Playback Error" font="font:MediumBoldSystemFont" color="#ffffff" width="600" horizAlign="center" translation="[0,120]" />
+            <Label name="VideoErrorMessage" text="An error occurred during playback. Please try again." font="font:SmallSystemFont" color="#aaaaaa" width="600" horizAlign="center" maxLines="3" wrap="true" translation="[0,170]" />
+            <Group name="VideoRetryButton" translation="[200,250]">
+              <Rectangle width="200" height="50" color="#e50914" cornerRadius="4.0" />
+              <Label text="Retry" font="font:SmallBoldSystemFont" color="#ffffff" width="200" height="50" horizAlign="center" vertAlign="center" />
+            </Group>
+          </Group>
+        </Group>
+
+      </Group>
+
+    </ScreenStack>
+
+    <!-- Global dialog overlay (above all screens) -->
+    <Group name="DialogOverlay" visible="false" opacity="0.0" translation="[0,0]">
+      <Rectangle name="DialogScrim" width="1920" height="1080" color="#000000" opacity="0.75" translation="[0,0]" />
+      <Group name="DialogBox" translation="[560,340]">
+        <Rectangle name="DialogBg" width="800" height="400" color="#1e1e32" cornerRadius="12.0" translation="[0,0]" />
+        <Label name="DialogTitle" text="" font="font:MediumBoldSystemFont" color="#ffffff" width="720" horizAlign="center" translation="[40,30]" />
+        <Label name="DialogMessage" text="" font="font:SmallSystemFont" color="#cccccc" width="720" horizAlign="center" maxLines="5" wrap="true" translation="[40,90]" />
+        <LayoutGroup name="DialogButtons" layoutDirection="horiz" itemSpacings="[20]" horizAlignment="center" translation="[200,300]">
+          <Group name="DialogConfirmButton">
+            <Rectangle width="180" height="50" color="#e50914" cornerRadius="4.0" />
+            <Label text="OK" font="font:SmallBoldSystemFont" color="#ffffff" width="180" height="50" horizAlign="center" vertAlign="center" />
+          </Group>
+          <Group name="DialogCancelButton">
+            <Rectangle width="180" height="50" color="#333333" cornerRadius="4.0" />
+            <Label text="Cancel" font="font:SmallBoldSystemFont" color="#ffffff" width="180" height="50" horizAlign="center" vertAlign="center" />
+          </Group>
+        </LayoutGroup>
+      </Group>
+    </Group>
+
+    <!-- Toast notification -->
+    <Group name="ToastNotification" visible="false" opacity="0.0" translation="[660,50]">
+      <Rectangle width="600" height="70" color="#2a2a3e" opacity="0.95" cornerRadius="8.0" translation="[0,0]" />
+      <Poster name="ToastIcon" uri="pkg:/images/toast-info-icon.png" width="30" height="30" translation="[20,20]" />
+      <Label name="ToastMessage" text="" font="font:SmallSystemFont" color="#ffffff" width="520" vertAlign="center" height="70" translation="[60,0]" />
+    </Group>
+
+    <!-- Screensaver prevention overlay (invisible, keeps render loop active) -->
+    <Rectangle name="ScreensaverPrevention" width="1" height="1" color="#000000" opacity="0.0" translation="[0,0]" visible="true" />
+
+    <!-- Ad pod container (preloaded, hidden when no ads) -->
+    <Group name="AdPodContainer" visible="false" opacity="0.0" translation="[0,0]">
+      <Rectangle name="AdBackground" width="1920" height="1080" color="#000000" translation="[0,0]" />
+      <Video name="AdPlayer" visible="false" width="1920" height="1080" translation="[0,0]" state="none" enableTrickPlay="false" enableUI="false" />
+      <Group name="AdOverlay" translation="[0,0]">
+        <Label name="AdCountdown" text="" font="font:SmallSystemFont" color="#ffffff" translation="[1700,50]" width="160" horizAlign="right" />
+        <Label name="AdLabel" text="Ad" font="font:SmallestBoldSystemFont" color="#000000" translation="[60,50]">
+        </Label>
+        <Rectangle name="AdLabelBg" width="40" height="24" color="#ffcc00" cornerRadius="4.0" translation="[55,48]" />
+        <Group name="AdLearnMoreButton" translation="[1600,980]">
+          <Rectangle width="260" height="45" color="#ffffff" opacity="0.2" cornerRadius="4.0" />
+          <Label text="Learn More" font="font:SmallSystemFont" color="#ffffff" width="260" height="45" horizAlign="center" vertAlign="center" />
+        </Group>
+      </Group>
+    </Group>
+
+    <!-- Parental controls PIN entry (hidden) -->
+    <Group name="PinEntryOverlay" visible="false" opacity="0.0" translation="[0,0]">
+      <Rectangle width="1920" height="1080" color="#000000" opacity="0.85" translation="[0,0]" />
+      <Group name="PinEntryBox" translation="[660,300]">
+        <Rectangle width="600" height="480" color="#1e1e32" cornerRadius="12.0" />
+        <Poster uri="pkg:/images/lock-icon.png" width="60" height="60" translation="[270,30]" />
+        <Label text="Enter PIN" font="font:MediumBoldSystemFont" color="#ffffff" width="600" horizAlign="center" translation="[0,100]" />
+        <Label text="This content is restricted. Enter your 4-digit PIN to continue." font="font:SmallSystemFont" color="#aaaaaa" width="500" horizAlign="center" wrap="true" maxLines="2" translation="[50,150]" />
+        <LayoutGroup name="PinDigits" layoutDirection="horiz" itemSpacings="[20]" horizAlignment="center" translation="[170,230]">
+          <Group name="PinDigit1">
+            <Rectangle width="50" height="60" color="#333333" cornerRadius="8.0" />
+            <Label text="" font="font:MediumBoldSystemFont" color="#ffffff" width="50" height="60" horizAlign="center" vertAlign="center" />
+          </Group>
+          <Group name="PinDigit2">
+            <Rectangle width="50" height="60" color="#333333" cornerRadius="8.0" />
+            <Label text="" font="font:MediumBoldSystemFont" color="#ffffff" width="50" height="60" horizAlign="center" vertAlign="center" />
+          </Group>
+          <Group name="PinDigit3">
+            <Rectangle width="50" height="60" color="#333333" cornerRadius="8.0" />
+            <Label text="" font="font:MediumBoldSystemFont" color="#ffffff" width="50" height="60" horizAlign="center" vertAlign="center" />
+          </Group>
+          <Group name="PinDigit4">
+            <Rectangle width="50" height="60" color="#333333" cornerRadius="8.0" />
+            <Label text="" font="font:MediumBoldSystemFont" color="#ffffff" width="50" height="60" horizAlign="center" vertAlign="center" />
+          </Group>
+        </LayoutGroup>
+        <Label name="PinError" text="" font="font:SmallSystemFont" color="#ff4444" width="600" horizAlign="center" translation="[0,320]" visible="false" />
+        <Group name="PinCancelButton" translation="[200,380]">
+          <Rectangle width="200" height="50" color="#333333" cornerRadius="4.0" />
+          <Label text="Cancel" font="font:SmallBoldSystemFont" color="#ffffff" width="200" height="50" horizAlign="center" vertAlign="center" />
+        </Group>
+      </Group>
+    </Group>
+
+    <!-- Settings panel (hidden, slides in from right) -->
+    <Group name="SettingsPanel" visible="false" opacity="0.0" translation="[1920,0]">
+      <Rectangle name="SettingsPanelBg" width="500" height="1080" color="#141422" translation="[1420,0]" />
+      <Rectangle name="SettingsPanelShadow" width="20" height="1080" color="#000000" opacity="0.5" translation="[1400,0]" />
+      <Label name="SettingsTitle" text="Settings" font="font:MediumBoldSystemFont" color="#ffffff" translation="[1460,40]" />
+      <LayoutGroup name="SettingsItems" layoutDirection="vert" itemSpacings="[5]" translation="[1440,100]">
+        <Group name="SettingsItemPlayback">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="Playback Quality" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="Auto" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+        <Group name="SettingsItemSubtitles">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="Subtitles" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="Off" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+        <Group name="SettingsItemAudioLang">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="Audio Language" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="English" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+        <Group name="SettingsItemAutoPlay">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="Auto-Play Next Episode" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="On" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+        <Group name="SettingsItemParentalControls">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="Parental Controls" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="Off" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+        <Group name="SettingsItemAbout">
+          <Rectangle width="460" height="60" color="#1e1e32" cornerRadius="4.0" />
+          <Label text="About" font="font:SmallSystemFont" color="#ffffff" width="300" vertAlign="center" height="60" translation="[20,0]" />
+          <Label text="v4.2.1" font="font:SmallSystemFont" color="#888888" width="120" horizAlign="right" vertAlign="center" height="60" translation="[320,0]" />
+        </Group>
+      </LayoutGroup>
+    </Group>
+
+    <!-- Search overlay (hidden) -->
+    <Group name="SearchOverlay" visible="false" opacity="0.0" translation="[0,0]">
+      <Rectangle width="1920" height="1080" color="#0a0a14" opacity="0.98" translation="[0,0]" />
+      <Group name="SearchInputArea" translation="[60,40]">
+        <Rectangle width="1800" height="60" color="#1e1e32" cornerRadius="8.0" translation="[0,0]" />
+        <Poster uri="pkg:/images/search-icon.png" width="24" height="24" translation="[18,18]" />
+        <Label name="SearchInputText" text="" font="font:SmallSystemFont" color="#ffffff" width="1700" height="60" vertAlign="center" translation="[56,0]" />
+        <Label name="SearchPlaceholder" text="Search movies, shows, actors..." font="font:SmallSystemFont" color="#666666" width="1700" height="60" vertAlign="center" translation="[56,0]" />
+      </Group>
+      <Group name="SearchKeyboard" visible="true" translation="[60,130]">
+        <LayoutGroup name="SearchKeyboardRow1" layoutDirection="horiz" itemSpacings="[8]" translation="[0,0]">
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="Q" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="W" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="E" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="R" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="T" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="Y" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="U" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="I" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="O" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="P" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+        </LayoutGroup>
+        <LayoutGroup name="SearchKeyboardRow2" layoutDirection="horiz" itemSpacings="[8]" translation="[30,65]">
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="A" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="S" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="D" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="F" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="G" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="H" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="J" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="K" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="L" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+        </LayoutGroup>
+        <LayoutGroup name="SearchKeyboardRow3" layoutDirection="horiz" itemSpacings="[8]" translation="[60,130]">
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="Z" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="X" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="C" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="V" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="B" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="N" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group><Rectangle width="50" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="M" font="font:SmallBoldSystemFont" color="#ffffff" width="50" height="50" horizAlign="center" vertAlign="center" /></Group>
+        </LayoutGroup>
+        <LayoutGroup name="SearchKeyboardRow4" layoutDirection="horiz" itemSpacings="[8]" translation="[60,195]">
+          <Group name="SearchSpaceKey"><Rectangle width="350" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="SPACE" font="font:SmallBoldSystemFont" color="#ffffff" width="350" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group name="SearchDeleteKey"><Rectangle width="120" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="DEL" font="font:SmallBoldSystemFont" color="#ffffff" width="120" height="50" horizAlign="center" vertAlign="center" /></Group>
+          <Group name="SearchClearKey"><Rectangle width="120" height="50" color="#2a2a3e" cornerRadius="4.0" /><Label text="CLEAR" font="font:SmallBoldSystemFont" color="#ffffff" width="120" height="50" horizAlign="center" vertAlign="center" /></Group>
+        </LayoutGroup>
+      </Group>
+      <Group name="SearchResults" visible="false" translation="[700,130]">
+        <Label name="SearchResultsCount" text="0 results" font="font:SmallSystemFont" color="#888888" translation="[0,0]" />
+        <MarkupGrid name="SearchResultsGrid" visible="true" translation="[0,30]" itemSize="[250,375]" itemSpacing="[20,20]" numColumns="4" numRows="3" focusable="true" drawFocusFeedback="true">
+          <ContentNode role="content" name="SearchResultsContent" />
+        </MarkupGrid>
+      </Group>
+    </Group>
+
+  </HomeScene>
+</app-ui>

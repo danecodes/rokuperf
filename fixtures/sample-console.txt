@@ -1,0 +1,81 @@
+BrightScript Micro Debugger.
+Connected to 192.168.0.30 via Serial0.
+
+------ Compiling dev 'SceneGraphMasterSample' ------
+01-01 00:00:00.000 [beacon.signal] |AppLaunchInitiate ---------> TimeBase(0 ms)
+01-01 00:00:00.123 [beacon.signal] |AppCompileInitiate --------> TimeBase(123 ms)
+01-01 00:00:01.456 [beacon.signal] |AppCompileComplete --------> TimeBase(1456 ms)
+01-01 00:00:01.789 [scrpt.cmpl] Compiled 'GetContentTask.brs'
+01-01 00:00:01.800 [scrpt.cmpl] Compiled 'HomeScene.brs'
+01-01 00:00:02.100 [scrpt.cmpl] Compiled 'CategoryScreen.brs'
+01-01 00:00:02.200 [scrpt.cmpl] Compiled 'DetailScreen.brs'
+01-01 00:00:02.300 [scrpt.cmpl] Compiled 'VideoPlayerScreen.brs'
+01-01 00:00:02.500 [beacon.signal] |AppSplashInitiate ---------> TimeBase(2500 ms)
+01-01 00:00:03.100 [beacon.signal] |AppRunInitiate ------------> TimeBase(3100 ms)
+HomeScene init called
+Loading content from API...
+Content loaded: 48 items in 3 categories
+WARNING: Content item missing poster_url field at index 12
+01-01 00:00:04.200 [beacon.signal] |AppDialogInitiate ---------> TimeBase(4200 ms)
+01-01 00:00:04.500 [beacon.signal] |AppDialogComplete ---------> TimeBase(4500 ms)
+Grid populated with 48 items
+Focus set to first item: "Breaking News"
+Navigation handler registered
+01-01 00:00:05.000 [beacon.signal] |AppLaunchComplete ---------> TimeBase(5000 ms) Memory(used: 154321, physical: 524288)
+Timer started: analytics beacon interval 30s
+GetContentTask: fetching page 2...
+GetContentTask: received 24 items
+WARNING: Slow rendezvous detected in GetContentTask.brs:42 (150ms)
+Grid updated: now showing 72 items
+User navigated: HomeScene -> CategoryScreen
+CategoryScreen: loading category "Movies"
+Content loaded for category: 36 items
+Focus moved to: "Action Movies" row
+ERROR: Failed to load poster image: http://example.com/posters/missing.jpg - 404
+ERROR: Image load failed for content item id=4521
+Retrying image load for id=4521...
+Image retry successful for id=4521
+User navigated: CategoryScreen -> DetailScreen
+DetailScreen: showing "The Great Adventure"
+Loading detail metadata...
+Detail metadata loaded in 89ms
+WARNING: Analytics beacon failed - network timeout, will retry
+Analytics retry successful
+User pressed Play
+VideoPlayerScreen: initializing video player
+Video URL: http://example.com/streams/great-adventure/master.m3u8
+01-01 00:01:30.000 [http.connect] Connecting to CDN...
+01-01 00:01:30.500 [http.connect] Connected. Starting playback.
+Playback started: position=0 duration=7200000
+Playback buffering at position 0
+Playback resumed at position 0
+Playback heartbeat: position=30000 buffer=60000
+Playback heartbeat: position=60000 buffer=90000
+WARNING: Buffer underrun detected at position=90000
+Playback buffering at position 90000
+Playback resumed at position 90200
+Playback heartbeat: position=120000 buffer=150000
+BRIGHTSCRIPT ERROR: runtime error &hf4: array index out of bounds
+  pkg:/components/Tasks/AnalyticsTask.brs(87)
+BRIGHTSCRIPT STOP: runtime error &hf4
+BrightScript Debugger> bt
+#0  Function analyticsbeacon() As Void
+   file/line: pkg:/components/Tasks/AnalyticsTask.brs(87)
+#1  Function dotask() As Void
+   file/line: pkg:/components/Tasks/AnalyticsTask.brs(23)
+BrightScript Debugger> cont
+Recovered from analytics error, continuing...
+Playback heartbeat: position=150000 buffer=180000
+User pressed Back
+VideoPlayerScreen: stopping playback
+Playback stopped at position=152340
+User navigated: VideoPlayerScreen -> DetailScreen
+User pressed Back
+User navigated: DetailScreen -> CategoryScreen
+User pressed Back
+User navigated: CategoryScreen -> HomeScene
+Focus restored to: "Breaking News"
+Timer fired: analytics beacon
+Analytics beacon sent successfully
+GetContentTask: refreshing content...
+GetContentTask: received 48 items (no changes)

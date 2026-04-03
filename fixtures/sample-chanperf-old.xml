@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<chanperf>
+  <channel-id>dev</channel-id>
+  <cpu>
+    <user>215</user>
+    <system>67</system>
+  </cpu>
+  <memory>
+    <physical-memory>524288</physical-memory>
+    <used-physical-memory>98765</used-physical-memory>
+  </memory>
+</chanperf>

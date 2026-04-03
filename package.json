@@ -1,0 +1,33 @@
+{
+  "name": "rokuperf",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "CLI profiling tool for Roku channels",
+  "bin": {
+    "rokuperf": "./dist/bin/rokuperf.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/bin/rokuperf.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "express": "^4.21.0",
+    "fast-xml-parser": "^4.5.0",
+    "open": "^10.1.0",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.0",
+    "@types/ws": "^8.5.12",
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

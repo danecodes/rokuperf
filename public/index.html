@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>rokuperf</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/dashboard.css">
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <h1 class="logo">rokuperf</h1>
+      <span id="device-badge" class="badge">--</span>
+      <span id="connection-badge" class="badge badge-ok">CONNECTING</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="live">Live</button>
+      <button class="tab" data-tab="trace">Trace</button>
+      <button class="tab" data-tab="session">Session</button>
+      <button class="tab" data-tab="memory">Memory</button>
+    </nav>
+  </header>
+
+  <!-- Live Tab -->
+  <main id="tab-live" class="tab-panel active">
+    <div class="metrics-row">
+      <div class="metric-card" id="cpu-card">
+        <div class="metric-label">CPU %</div>
+        <div class="metric-value" id="cpu-value">--</div>
+      </div>
+      <div class="metric-card" id="heap-card">
+        <div class="metric-label">Heap MB</div>
+        <div class="metric-value" id="heap-value">--</div>
+      </div>
+      <div class="metric-card" id="rendezvous-card">
+        <div class="metric-label">Rendezvous/s</div>
+        <div class="metric-value" id="rendezvous-value">--</div>
+      </div>
+    </div>
+
+    <div class="chart-container">
+      <canvas id="timeline-chart"></canvas>
+    </div>
+
+    <div class="events-bar" id="events-bar">
+      <!-- UI event markers injected here -->
+    </div>
+
+    <div class="console-panel">
+      <div class="console-header">
+        <span>Console</span>
+        <button id="console-clear" class="btn-sm">Clear</button>
+      </div>
+      <div id="console-output" class="console-output"></div>
+    </div>
+  </main>
+
+  <!-- Trace Tab -->
+  <main id="tab-trace" class="tab-panel">
+    <div class="trace-content">
+      <div id="trace-dropzone" class="dropzone">
+        <div class="dropzone-icon">&#128196;</div>
+        <p>Drop a <code>.perfetto-trace</code> file here</p>
+        <p class="dropzone-hint">or click to select</p>
+        <input type="file" id="trace-file-input" accept=".perfetto-trace" hidden>
+      </div>
+      <div id="trace-file-info" class="file-info hidden">
+        <p>File: <span id="trace-filename"></span></p>
+        <p>Size: <span id="trace-filesize"></span></p>
+        <a href="https://ui.perfetto.dev" target="_blank" rel="noopener" class="btn">Open in Perfetto UI</a>
+        <p class="hint">Load your trace file in the Perfetto web UI for full visualization.</p>
+      </div>
+      <div class="session-context-card" id="trace-session-context">
+        <h3>Session Context</h3>
+        <p>Start: <span id="trace-session-start">--</span></p>
+        <p>Duration: <span id="trace-session-duration">--</span></p>
+        <p>Device: <span id="trace-session-device">--</span></p>
+      </div>
+    </div>
+  </main>
+
+  <!-- Session Tab -->
+  <main id="tab-session" class="tab-panel">
+    <div class="session-controls">
+      <div class="scrubber-container">
+        <label for="session-scrubber">Timeline</label>
+        <input type="range" id="session-scrubber" min="0" max="100" value="100" class="scrubber">
+        <span id="scrubber-time">--</span>
+      </div>
+      <button id="export-btn" class="btn">Export Session JSON</button>
+    </div>
+    <div class="event-list-container">
+      <h3>UI Events</h3>
+      <div id="event-list" class="event-list"></div>
+    </div>
+  </main>
+
+  <!-- Memory Tab -->
+  <main id="tab-memory" class="tab-panel">
+    <div class="memory-grid">
+      <div class="chart-container memory-chart-container">
+        <canvas id="memory-chart"></canvas>
+      </div>
+      <div class="memory-sidebar">
+        <div class="metric-card">
+          <div class="metric-label">Current Used</div>
+          <div class="metric-value" id="mem-used">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Physical</div>
+          <div class="metric-value" id="mem-physical">--</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">High Water Mark</div>
+          <div class="metric-value" id="mem-hwm">--</div>
+        </div>
+        <div class="metric-card" id="procstat-card">
+          <div class="metric-label">Process Stats (OS 15.2+)</div>
+          <div id="procstat-values">
+            <div>PID: <span id="proc-pid">--</span></div>
+            <div>VSize: <span id="proc-vsize">--</span></div>
+            <div>RSS: <span id="proc-rss">--</span></div>
+          </div>
+        </div>
+        <div id="mem-growth-alert" class="alert alert-warn hidden">
+          Memory trending upward — possible leak. Consider running a Perfetto heap trace for per-object analysis.
+        </div>
+        <div id="mem-os-note" class="note hidden">
+          Upgrade to OS 15.2+ for detailed process-level memory stats (vsize, rss).
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script src="/static/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<sgrendezvous>
+  <data>
+    <tracking-enabled>true</tracking-enabled>
+    <item>
+      <id>1001</id>
+      <start-tm>97771301</start-tm>
+      <end-tm>97771319</end-tm>
+      <line-number>11</line-number>
+      <file>pkg:/components/Tasks/GetContentTask.brs</file>
+    </item>
+    <item>
+      <id>1002</id>
+      <start-tm>97771322</start-tm>
+      <end-tm>97771322</end-tm>
+      <line-number>15</line-number>
+      <file>pkg:/components/Tasks/GetContentTask.brs</file>
+    </item>
+    <item>
+      <id>1003</id>
+      <start-tm>97782100</start-tm>
+      <end-tm>97782250</end-tm>
+      <line-number>42</line-number>
+      <file>pkg:/components/Screens/HomeScene.brs</file>
+    </item>
+    <item>
+      <id>1004</id>
+      <start-tm>97790000</start-tm>
+      <end-tm>97790500</end-tm>
+      <line-number>87</line-number>
+      <file>pkg:/components/Tasks/AnalyticsTask.brs</file>
+    </item>
+    <item>
+      <id>1005</id>
+      <start-tm>97800100</start-tm>
+      <end-tm>97800200</end-tm>
+      <line-number>23</line-number>
+      <file>pkg:/components/UI/ContentGrid.brs</file>
+    </item>
+  </data>
+</sgrendezvous>

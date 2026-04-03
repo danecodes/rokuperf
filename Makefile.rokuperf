@@ -1,0 +1,11 @@
+# rokuperf — Makefile snippet
+# Include in your project Makefile: include Makefile.rokuperf
+
+ROKU_ZIP ?= out/$(shell basename $(PWD)).zip
+ROKU_DEVICE ?= $(ROKU_DEVICE_IP)
+
+profile:
+	npx rokuperf --load $(ROKU_ZIP) --device $(ROKU_DEVICE)
+
+profile-attach:
+	npx rokuperf --device $(ROKU_DEVICE)
