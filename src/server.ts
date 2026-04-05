@@ -19,6 +19,10 @@ import type {
   MediaPlayerState,
   ChanperfResult,
   RendezvousResult,
+  RendezvousHotspot,
+  GraphicsFrameRate,
+  TextureMemoryResult,
+  SgNodesResult,
   UiEvent,
 } from './types.js';
 import { osVersionAtLeast } from './types.js';
@@ -54,8 +58,18 @@ export class RokuperfServer {
   private noChangeCycles = 0;
 
   private sgrendezvousDisabled = false;
+  private fpsDisabled = false;
+  private bitmapsDisabled = false;
+  private sgnodesDisabled = false;
   private chanperfWarned = false;
   private sgrendezvousWarned = false;
+  private fpsWarned = false;
+  private bitmapsWarned = false;
+  private sgnodesWarned = false;
+
+  // Rendezvous hotspot tracking
+  private rendezvousHotspots: Map<string, RendezvousHotspot> = new Map();
+  private lastRendezvousItemIds: Set<number> = new Set();
 
   constructor(options: ServerOptions) {
     this.ecp = options.ecp;
@@ -219,15 +233,23 @@ export class RokuperfServer {
   private async pollSlow(): Promise<void> {
     const ts = Date.now();
 
-    // Fetch app-ui and chanperf in parallel
-    const [treeResult, chanperfResult] = await Promise.allSettled([
+    // Fetch app-ui, chanperf, r2d2-bitmaps, sgnodes in parallel
+    const slowPromises: Promise<unknown>[] = [
       this.ecp.getAppUi(),
       this.ecp.getChanperf(),
-    ]);
+    ];
+    if (!this.bitmapsDisabled) slowPromises.push(this.ecp.getR2d2Bitmaps());
+    if (!this.sgnodesDisabled) slowPromises.push(this.ecp.getSgNodes());
+
+    const results = await Promise.allSettled(slowPromises);
+    const treeResult = results[0]!;
+    const chanperfResult = results[1]!;
+    const bitmapsIdx = 2;
+    const sgnodesIdx = this.bitmapsDisabled ? 2 : 3;
 
     // Process app-ui diff
     if (treeResult.status === 'fulfilled') {
-      const tree = treeResult.value;
+      const tree = treeResult.value as SceneGraphTree;
       const { events, diffTimeMs } = diffTrees(this.prevTree, tree, ts);
       this.prevTree = tree;
 
@@ -254,17 +276,55 @@ export class RokuperfServer {
     // Process chanperf
     let chanperf: ChanperfResult | null = null;
     if (chanperfResult.status === 'fulfilled') {
-      chanperf = chanperfResult.value;
+      chanperf = chanperfResult.value as ChanperfResult;
     } else if (!this.chanperfWarned) {
       this.chanperfWarned = true;
       console.warn(`[rokuperf] chanperf unavailable: ${chanperfResult.reason}`);
       this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'chanperf unavailable — CPU/memory metrics may be missing' } });
     }
 
-    this.broadcastMetrics(chanperf, null);
+    // Process r2d2-bitmaps
+    let textureResult: TextureMemoryResult | null = null;
+    if (!this.bitmapsDisabled && results.length > bitmapsIdx) {
+      const bitmapsResult = results[bitmapsIdx]!;
+      if (bitmapsResult.status === 'fulfilled') {
+        textureResult = bitmapsResult.value as TextureMemoryResult;
+      } else {
+        const err = bitmapsResult.reason;
+        if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 404) {
+          this.bitmapsDisabled = true;
+          if (!this.bitmapsWarned) {
+            this.bitmapsWarned = true;
+            console.warn('[rokuperf] r2d2-bitmaps not available on this device');
+            this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'Texture memory tracking unavailable on this device' } });
+          }
+        }
+      }
+    }
+
+    // Process sgnodes
+    let sgnodesResult: SgNodesResult | null = null;
+    if (!this.sgnodesDisabled && results.length > sgnodesIdx) {
+      const sgResult = results[sgnodesIdx]!;
+      if (sgResult.status === 'fulfilled') {
+        sgnodesResult = sgResult.value as SgNodesResult;
+      } else {
+        const err = sgResult.reason;
+        if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 404) {
+          this.sgnodesDisabled = true;
+          if (!this.sgnodesWarned) {
+            this.sgnodesWarned = true;
+            console.warn('[rokuperf] sgnodes not available on this device');
+            this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'Node count tracking unavailable on this device' } });
+          }
+        }
+      }
+    }
+
+    this.broadcastMetrics(chanperf, null, textureResult, sgnodesResult);
   }
 
-  // ── Fast Loop (active-app, media-player, sgrendezvous) ──────────
+  // ── Fast Loop (active-app, media-player, sgrendezvous, fps) ─────
 
   private startFastLoop(): void {
     const tick = async () => {
@@ -281,14 +341,15 @@ export class RokuperfServer {
   private async pollFast(): Promise<void> {
     const ts = Date.now();
 
-    // Build promise list — skip sgrendezvous if disabled
+    // Build promise list — skip disabled endpoints
     const promises: Promise<unknown>[] = [
       this.ecp.getActiveApp(),
       this.ecp.getMediaPlayer(),
     ];
-    if (!this.sgrendezvousDisabled) {
-      promises.push(this.ecp.getSgRendezvous());
-    }
+    const sgRendezvousIdx = this.sgrendezvousDisabled ? -1 : promises.length;
+    if (!this.sgrendezvousDisabled) promises.push(this.ecp.getSgRendezvous());
+    const fpsIdx = this.fpsDisabled ? -1 : promises.length;
+    if (!this.fpsDisabled) promises.push(this.ecp.getGraphicsFrameRate());
 
     const results = await Promise.allSettled(promises);
 
@@ -325,13 +386,12 @@ export class RokuperfServer {
     }
 
     // Rendezvous
-    if (results.length > 2) {
-      if (results[2]!.status === 'fulfilled') {
-        const rendezvous = results[2]!.value as RendezvousResult;
+    if (sgRendezvousIdx >= 0 && results[sgRendezvousIdx]) {
+      if (results[sgRendezvousIdx]!.status === 'fulfilled') {
+        const rendezvous = results[sgRendezvousIdx]!.value as RendezvousResult;
         this.processRendezvous(rendezvous, ts);
       } else {
-        const err = results[2]!.reason;
-        // Check for 404 — means OS < 11.5
+        const err = results[sgRendezvousIdx]!.reason;
         if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 404) {
           if (!this.sgrendezvousWarned) {
             this.sgrendezvousWarned = true;
@@ -339,6 +399,29 @@ export class RokuperfServer {
             this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'Rendezvous tracking unavailable — requires OS 11.5+' } });
           }
           this.sgrendezvousDisabled = true;
+        }
+      }
+    }
+
+    // FPS
+    if (fpsIdx >= 0 && results[fpsIdx]) {
+      if (results[fpsIdx]!.status === 'fulfilled') {
+        const fpsResult = results[fpsIdx]!.value as GraphicsFrameRate;
+        this.session.addMetrics({ ts, fps: fpsResult.fps });
+        this.broadcast({
+          type: 'metrics',
+          ts,
+          payload: { fps: fpsResult.fps } satisfies Partial<MetricsPayload>,
+        });
+      } else {
+        const err = results[fpsIdx]!.reason;
+        if (err && typeof err === 'object' && 'statusCode' in err && (err as { statusCode: number }).statusCode === 404) {
+          this.fpsDisabled = true;
+          if (!this.fpsWarned) {
+            this.fpsWarned = true;
+            console.warn('[rokuperf] graphics-frame-rate not available on this device');
+            this.broadcast({ type: 'connection_state', ts: Date.now(), payload: { state: 'warning', message: 'FPS tracking unavailable on this device' } });
+          }
         }
       }
     }
@@ -355,11 +438,41 @@ export class RokuperfServer {
         rendezvousPerSec: Math.max(0, perSec),
       });
 
-      // Broadcast rendezvous rate separately (metrics are also broadcast from slow loop)
       this.broadcast({
         type: 'metrics',
         ts,
         payload: { rendezvousPerSec: Math.max(0, perSec) } satisfies Partial<MetricsPayload>,
+      });
+    }
+
+    // Track hotspots — accumulate per file:line
+    for (const item of result.items) {
+      if (this.lastRendezvousItemIds.has(item.id)) continue; // Already counted
+      const key = `${item.file}:${item.lineNumber}`;
+      const existing = this.rendezvousHotspots.get(key);
+      if (existing) {
+        existing.count++;
+        existing.totalDurationMs += item.durationMs;
+      } else {
+        this.rendezvousHotspots.set(key, {
+          file: item.file,
+          lineNumber: item.lineNumber,
+          count: 1,
+          totalDurationMs: item.durationMs,
+        });
+      }
+    }
+    this.lastRendezvousItemIds = new Set(result.items.map(i => i.id));
+
+    // Broadcast top hotspots periodically (every poll)
+    if (this.rendezvousHotspots.size > 0) {
+      const hotspots = [...this.rendezvousHotspots.values()]
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+      this.broadcast({
+        type: 'rendezvous_hotspots',
+        ts,
+        payload: hotspots,
       });
     }
 
@@ -369,7 +482,12 @@ export class RokuperfServer {
 
   // ── Broadcasting ────────────────────────────────────────────────
 
-  private broadcastMetrics(chanperf: ChanperfResult | null, _rendezvousPerSec: number | null): void {
+  private broadcastMetrics(
+    chanperf: ChanperfResult | null,
+    _rendezvousPerSec: number | null,
+    textureResult?: TextureMemoryResult | null,
+    sgnodesResult?: SgNodesResult | null,
+  ): void {
     const ts = Date.now();
     const cpu = chanperf ? chanperf.cpuUser + chanperf.cpuSystem : null;
     const heapMb = chanperf ? chanperf.usedMemoryKb / 1024 : null;
@@ -381,6 +499,9 @@ export class RokuperfServer {
       physicalMemoryKb: chanperf?.physicalMemoryKb ?? null,
       usedMemoryKb: chanperf?.usedMemoryKb ?? null,
       procStat: chanperf?.procStat,
+      textureUsedBytes: textureResult?.textureUsed,
+      textureMaxBytes: textureResult?.textureMax,
+      nodeCount: sgnodesResult?.nodeCount,
     };
 
     this.session.addMetrics({
@@ -389,6 +510,8 @@ export class RokuperfServer {
       heapMb: heapMb ?? undefined,
       procStat: chanperf?.procStat,
       usedMemoryKb: chanperf?.usedMemoryKb,
+      textureUsedBytes: textureResult?.textureUsed,
+      nodeCount: sgnodesResult?.nodeCount,
     });
 
     // Check proc-stat availability

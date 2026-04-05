@@ -8,6 +8,10 @@ import {
   type ChanperfResult,
   type RendezvousResult,
   type RendezvousItem,
+  type GraphicsFrameRate,
+  type TextureMemoryResult,
+  type BitmapInfo,
+  type SgNodesResult,
   type SceneGraphTree,
   type SceneGraphNode,
   type PlaybackState,
@@ -31,10 +35,9 @@ const xmlParser = new XMLParser({
   isArray: (_name, jpath, _isLeafNode, isAttribute) => {
     if (isAttribute) return false;
     // Tags that can appear 0-or-more times — force to always be arrays
-    // sgrendezvous items
     if (jpath === 'sgrendezvous.data.item') return true;
-    // installed apps
     if (jpath === 'apps.app') return true;
+    if (jpath === 'r2d2-bitmaps.graphics-instances.rographics.bitmap') return true;
     return false;
   },
 });
@@ -216,6 +219,27 @@ export class EcpClient {
     return { root };
   }
 
+  // ── Graphics Frame Rate ────────────────────────────────────────
+
+  async getGraphicsFrameRate(): Promise<GraphicsFrameRate> {
+    const data = await this.fetchXml('/query/graphics-frame-rate');
+    return parseGraphicsFrameRate(data);
+  }
+
+  // ── Texture Memory (r2d2-bitmaps) ────────────────────────────
+
+  async getR2d2Bitmaps(): Promise<TextureMemoryResult> {
+    const data = await this.fetchXml('/query/r2d2-bitmaps');
+    return parseR2d2Bitmaps(data);
+  }
+
+  // ── SG Nodes ─────────────────────────────────────────────────
+
+  async getSgNodes(): Promise<SgNodesResult> {
+    const data = await this.fetchXml('/query/sgnodes/all');
+    return parseSgNodes(data);
+  }
+
   // ── Sideload ────────────────────────────────────────────────────
 
   async sideload(zipPath: string): Promise<void> {
@@ -344,6 +368,85 @@ export function parseRendezvous(data: Record<string, unknown>): RendezvousResult
     items,
     totalCount: items.length,
     totalDurationMs,
+  };
+}
+
+// ── Graphics Frame Rate parser ─────────────────────────────────────
+
+export function parseGraphicsFrameRate(data: Record<string, unknown>): GraphicsFrameRate {
+  const gfr = data['graphics-frame-rate'] as Record<string, string> | undefined;
+  if (!gfr) throw new EcpParseError('/query/graphics-frame-rate', 'missing <graphics-frame-rate> root');
+
+  return {
+    fps: parseFloat(String(gfr['fps'] ?? '0')),
+    timestamp: parseInt(String(gfr['timestamp'] ?? '0'), 10),
+  };
+}
+
+// ── r2d2-bitmaps parser ───────────────────────────────────────────
+
+export function parseR2d2Bitmaps(data: Record<string, unknown>): TextureMemoryResult {
+  const root = data['r2d2-bitmaps'] as Record<string, unknown> | undefined;
+  if (!root) throw new EcpParseError('/query/r2d2-bitmaps', 'missing <r2d2-bitmaps> root');
+
+  const gi = root['graphics-instances'] as Record<string, unknown> | undefined;
+  const rg = gi?.['rographics'] as Record<string, unknown> | undefined;
+
+  if (!rg) {
+    return { systemMemoryUsed: 0, textureUsed: 0, textureAvailable: 0, textureMax: 0, bitmaps: [] };
+  }
+
+  // Note: Roku spells it "sytem-memory" (missing 's') in the actual response
+  const sysMem = rg['sytem-memory'] as Record<string, string> | undefined;
+  const texMem = rg['texture-memory'] as Record<string, string> | undefined;
+
+  const bitmaps: BitmapInfo[] = [];
+  const rawBitmaps = rg['bitmap'];
+  if (Array.isArray(rawBitmaps)) {
+    for (const b of rawBitmaps) {
+      const bm = b as Record<string, string>;
+      bitmaps.push({
+        name: String(bm['name'] ?? ''),
+        width: parseInt(String(bm['width'] ?? '0'), 10),
+        height: parseInt(String(bm['height'] ?? '0'), 10),
+        bpp: parseInt(String(bm['bpp'] ?? '0'), 10),
+        size: parseInt(String(bm['size'] ?? '0'), 10),
+      });
+    }
+  } else if (rawBitmaps && typeof rawBitmaps === 'object') {
+    // Single bitmap — not wrapped in array
+    const bm = rawBitmaps as Record<string, string>;
+    bitmaps.push({
+      name: String(bm['name'] ?? ''),
+      width: parseInt(String(bm['width'] ?? '0'), 10),
+      height: parseInt(String(bm['height'] ?? '0'), 10),
+      bpp: parseInt(String(bm['bpp'] ?? '0'), 10),
+      size: parseInt(String(bm['size'] ?? '0'), 10),
+    });
+  }
+
+  return {
+    systemMemoryUsed: parseInt(String(sysMem?.['used'] ?? '0'), 10),
+    textureUsed: parseInt(String(texMem?.['used'] ?? '0'), 10),
+    textureAvailable: parseInt(String(texMem?.['available'] ?? '0'), 10),
+    textureMax: parseInt(String(texMem?.['max'] ?? '0'), 10),
+    bitmaps,
+  };
+}
+
+// ── sgnodes parser ────────────────────────────────────────────────
+
+export function parseSgNodes(data: Record<string, unknown>): SgNodesResult {
+  const root = data['sgnodes'] as Record<string, unknown> | undefined;
+  if (!root) throw new EcpParseError('/query/sgnodes/all', 'missing <sgnodes> root');
+
+  const allNodes = root['All_Nodes'] as Record<string, unknown> | undefined;
+  const nodeCount = allNodes ? parseInt(String(allNodes['@_node-count'] ?? '0'), 10) : 0;
+
+  return {
+    nodeCount,
+    channelId: String(root['channel-id'] ?? ''),
+    channelTitle: String(root['channel-title'] ?? ''),
   };
 }
 

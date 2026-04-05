@@ -413,6 +413,90 @@ header {
 
 #procstat-values div { margin-bottom: 4px; }
 
+/* Perf tab */
+.perf-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.perf-chart-container canvas {
+  height: 220px !important;
+}
+
+.hotspot-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.hotspot-title {
+  font-size: 13px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.hotspot-list {
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+
+.hotspot-empty {
+  color: var(--text-dim);
+  font-style: italic;
+}
+
+.hotspot-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hotspot-rank {
+  color: var(--text-dim);
+  min-width: 20px;
+}
+
+.hotspot-file {
+  flex: 1;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.hotspot-count {
+  color: var(--warn);
+  font-weight: bold;
+  min-width: 40px;
+  text-align: right;
+}
+
+.hotspot-dur {
+  color: var(--text-dim);
+  min-width: 60px;
+  text-align: right;
+}
+
+/* Texture gauge */
+.texture-gauge {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.texture-gauge-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+
 /* Alerts & notes */
 .alert {
   padding: 12px 16px;

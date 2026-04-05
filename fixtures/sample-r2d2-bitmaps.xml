@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<r2d2-bitmaps>
+	<timestamp>1775426894455</timestamp>
+	<channel-id>dev</channel-id>
+	<graphics-instances>
+		<rographics>
+			<sytem-memory>
+				<used>3154164</used>
+			</sytem-memory>
+			<texture-memory>
+				<used>39854080</used>
+				<available>80145920</available>
+				<max>120000000</max>
+			</texture-memory>
+			<bitmap>
+				<width>150</width>
+				<height>150</height>
+				<bpp>4</bpp>
+				<size>102400</size>
+				<name>imageFootprint.9.png</name>
+			</bitmap>
+			<bitmap>
+				<width>525</width>
+				<height>735</height>
+				<bpp>3</bpp>
+				<size>1601536</size>
+				<name>poster-hero.webp</name>
+			</bitmap>
+			<bitmap>
+				<width>216</width>
+				<height>162</height>
+				<bpp>4</bpp>
+				<size>172032</size>
+				<name>sg_poster_hd.jpg</name>
+			</bitmap>
+		</rographics>
+	</graphics-instances>
+</r2d2-bitmaps>

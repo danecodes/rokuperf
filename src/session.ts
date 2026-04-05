@@ -33,6 +33,9 @@ export class Session {
     rendezvousPerSec?: number;
     procStat?: ProcStat;
     usedMemoryKb?: number;
+    fps?: number;
+    textureUsedBytes?: number;
+    nodeCount?: number;
   }): void {
     if (data.usedMemoryKb !== undefined && data.usedMemoryKb > this.highWaterMarkMemKb) {
       this.highWaterMarkMemKb = data.usedMemoryKb;
@@ -43,6 +46,9 @@ export class Session {
       heapMb: data.heapMb,
       rendezvousPerSec: data.rendezvousPerSec,
       procStat: data.procStat,
+      fps: data.fps,
+      textureUsedBytes: data.textureUsedBytes,
+      nodeCount: data.nodeCount,
     });
   }
 

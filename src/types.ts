@@ -86,6 +86,39 @@ export interface RendezvousResult {
   totalDurationMs: number;
 }
 
+// ── Graphics Frame Rate ─────────────────────────────────────────────
+
+export interface GraphicsFrameRate {
+  fps: number;
+  timestamp: number;
+}
+
+// ── Texture Memory (r2d2-bitmaps) ───────────────────────────────────
+
+export interface BitmapInfo {
+  name: string;
+  width: number;
+  height: number;
+  bpp: number;    // bytes per pixel
+  size: number;   // bytes
+}
+
+export interface TextureMemoryResult {
+  systemMemoryUsed: number;   // bytes
+  textureUsed: number;        // bytes
+  textureAvailable: number;   // bytes
+  textureMax: number;         // bytes
+  bitmaps: BitmapInfo[];
+}
+
+// ── SG Nodes ────────────────────────────────────────────────────────
+
+export interface SgNodesResult {
+  nodeCount: number;
+  channelId: string;
+  channelTitle: string;
+}
+
 // ── SceneGraph Tree ─────────────────────────────────────────────────
 
 export interface SceneGraphNode {
@@ -139,6 +172,18 @@ export interface SessionFrame {
   uiEvent?: UiEvent;
   consoleEvent?: ConsoleEvent;
   procStat?: ProcStat;
+  fps?: number;
+  textureUsedBytes?: number;
+  nodeCount?: number;
+}
+
+// ── Rendezvous Hotspot ──────────────────────────────────────────────
+
+export interface RendezvousHotspot {
+  file: string;
+  lineNumber: number;
+  count: number;
+  totalDurationMs: number;
 }
 
 // ── WebSocket Messages ──────────────────────────────────────────────
@@ -148,7 +193,8 @@ export type WsMessageType =
   | 'metrics'
   | 'ui_event'
   | 'console_event'
-  | 'connection_state';
+  | 'connection_state'
+  | 'rendezvous_hotspots';
 
 export interface WsMessage {
   type: WsMessageType;
@@ -163,6 +209,10 @@ export interface MetricsPayload {
   physicalMemoryKb: number | null;
   usedMemoryKb: number | null;
   procStat?: ProcStat;
+  fps?: number;
+  textureUsedBytes?: number;
+  textureMaxBytes?: number;
+  nodeCount?: number;
 }
 
 export type ConnectionState = 'connected' | 'reconnecting' | 'error';

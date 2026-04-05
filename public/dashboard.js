@@ -30,6 +30,18 @@
   var memStartKb = null;
   var hasProcStat = false;
 
+  // Perf tab state
+  var fpsHistory = { ts: [], fps: [] };
+  var textureHistory = { ts: [], used: [], max: [] };
+  var nodesHistory = { ts: [], count: [] };
+  var latestFps = null;
+  var latestTexture = { used: null, max: null };
+  var latestNodeCount = null;
+  var consoleErrorCount = 0;
+  var consoleErrorHistory = { ts: [], rate: [] };
+  var lastErrorCountTs = 0;
+  var lastErrorCount = 0;
+
   // Annotation counter for unique IDs
   var annotationCounter = 0;
 
@@ -70,6 +82,9 @@
           break;
         case 'connection_state':
           handleConnectionState(msg.payload);
+          break;
+        case 'rendezvous_hotspots':
+          handleRendezvousHotspots(msg.payload);
           break;
       }
     };
@@ -166,6 +181,30 @@
       checkMemoryGrowth(payload.usedMemoryKb);
     }
 
+    // Perf tab data
+    if (payload.fps !== undefined && payload.fps !== null) {
+      latestFps = payload.fps;
+      fpsHistory.ts.push(now);
+      fpsHistory.fps.push(payload.fps);
+      updateFpsDisplay();
+    }
+
+    if (payload.textureUsedBytes !== undefined && payload.textureUsedBytes !== null) {
+      latestTexture.used = payload.textureUsedBytes;
+      latestTexture.max = payload.textureMaxBytes || latestTexture.max;
+      textureHistory.ts.push(now);
+      textureHistory.used.push(payload.textureUsedBytes);
+      textureHistory.max.push(latestTexture.max);
+      updateTextureDisplay();
+    }
+
+    if (payload.nodeCount !== undefined && payload.nodeCount !== null) {
+      latestNodeCount = payload.nodeCount;
+      nodesHistory.ts.push(now);
+      nodesHistory.count.push(payload.nodeCount);
+      updateNodesDisplay();
+    }
+
     // Update session context on trace tab
     updateTraceSessionContext();
   }
@@ -179,6 +218,9 @@
 
   function handleConsoleEvent(event) {
     appendConsoleLine(event.raw, event.level);
+    if (event.level === 'error' || event.level === 'crash') {
+      consoleErrorCount++;
+    }
   }
 
   function handleConnectionState(payload) {
@@ -821,9 +863,250 @@
     return m + 'm ' + s + 's';
   }
 
+  // ── Perf Tab ────────────────────────────────────────────────────
+
+  var perfChart = null;
+  var textureChart = null;
+  var nodesChart = null;
+
+  function initPerfCharts() {
+    // FPS chart
+    var ctx1 = document.getElementById('perf-chart').getContext('2d');
+    perfChart = new Chart(ctx1, {
+      type: 'line',
+      data: {
+        datasets: [{
+          label: 'FPS',
+          data: [],
+          borderColor: '#4cff91',
+          backgroundColor: 'rgba(76, 255, 145, 0.1)',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.3,
+        }],
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#8a8d96', font: { family: "'Share Tech Mono', monospace", size: 11 } } },
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            ticks: {
+              color: '#8a8d96',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+              callback: function (value) { return Math.round((value - sessionStartTs) / 1000) + 's'; },
+              maxTicksLimit: 8,
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+          y: {
+            min: 0,
+            max: 65,
+            ticks: {
+              color: '#4cff91',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+        },
+      },
+    });
+
+    // Texture memory chart
+    var ctx2 = document.getElementById('texture-chart').getContext('2d');
+    textureChart = new Chart(ctx2, {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: 'Texture Used',
+            data: [],
+            borderColor: '#7c4dff',
+            backgroundColor: 'rgba(124, 77, 255, 0.1)',
+            borderWidth: 1.5,
+            pointRadius: 0,
+            fill: true,
+            tension: 0.3,
+          },
+          {
+            label: 'Texture Max',
+            data: [],
+            borderColor: '#ff4444',
+            borderWidth: 1,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false,
+            tension: 0,
+          },
+        ],
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#8a8d96', font: { family: "'Share Tech Mono', monospace", size: 11 } } },
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            ticks: {
+              color: '#8a8d96',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+              callback: function (value) { return Math.round((value - sessionStartTs) / 1000) + 's'; },
+              maxTicksLimit: 8,
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+          y: {
+            min: 0,
+            ticks: {
+              color: '#7c4dff',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+              callback: function (value) { return (value / (1024 * 1024)).toFixed(0) + ' MB'; },
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+        },
+      },
+    });
+
+    // Node count chart
+    var ctx3 = document.getElementById('nodes-chart').getContext('2d');
+    nodesChart = new Chart(ctx3, {
+      type: 'line',
+      data: {
+        datasets: [{
+          label: 'SG Nodes',
+          data: [],
+          borderColor: '#ffcc00',
+          backgroundColor: 'rgba(255, 204, 0, 0.1)',
+          borderWidth: 1.5,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.3,
+        }],
+      },
+      options: {
+        animation: false,
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#8a8d96', font: { family: "'Share Tech Mono', monospace", size: 11 } } },
+        },
+        scales: {
+          x: {
+            type: 'linear',
+            ticks: {
+              color: '#8a8d96',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+              callback: function (value) { return Math.round((value - sessionStartTs) / 1000) + 's'; },
+              maxTicksLimit: 8,
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+          y: {
+            min: 0,
+            ticks: {
+              color: '#ffcc00',
+              font: { family: "'Share Tech Mono', monospace", size: 10 },
+            },
+            grid: { color: 'rgba(42, 45, 54, 0.5)' },
+          },
+        },
+      },
+    });
+  }
+
+  function updateFpsDisplay() {
+    // Metric card
+    var el = document.getElementById('fps-value');
+    if (latestFps === null) { el.textContent = '--'; el.className = 'metric-value'; return; }
+    el.textContent = latestFps.toFixed(1);
+    el.className = 'metric-value';
+    if (latestFps < 24) el.classList.add('error');
+    else if (latestFps < 50) el.classList.add('warn');
+
+    // Chart
+    if (perfChart) {
+      perfChart.data.datasets[0].data = fpsHistory.ts.map(function (t, i) {
+        return { x: t, y: fpsHistory.fps[i] };
+      });
+      perfChart.update('none');
+    }
+  }
+
+  function updateTextureDisplay() {
+    var el = document.getElementById('texture-value');
+    if (latestTexture.used === null) { el.textContent = '--'; el.className = 'metric-value'; return; }
+    var usedMb = (latestTexture.used / (1024 * 1024)).toFixed(1);
+    var maxMb = latestTexture.max ? (latestTexture.max / (1024 * 1024)).toFixed(0) : '--';
+    var pct = latestTexture.max ? ((latestTexture.used / latestTexture.max) * 100).toFixed(0) : '--';
+    el.textContent = usedMb + ' / ' + maxMb + ' MB';
+    el.className = 'metric-value';
+    if (latestTexture.max && latestTexture.used / latestTexture.max > 0.85) el.classList.add('error');
+    else if (latestTexture.max && latestTexture.used / latestTexture.max > 0.6) el.classList.add('warn');
+
+    // Chart
+    if (textureChart) {
+      textureChart.data.datasets[0].data = textureHistory.ts.map(function (t, i) {
+        return { x: t, y: textureHistory.used[i] };
+      });
+      textureChart.data.datasets[1].data = textureHistory.ts.map(function (t, i) {
+        return { x: t, y: textureHistory.max[i] };
+      });
+      textureChart.update('none');
+    }
+  }
+
+  function updateNodesDisplay() {
+    var el = document.getElementById('nodes-value');
+    if (latestNodeCount === null) { el.textContent = '--'; el.className = 'metric-value'; return; }
+    el.textContent = String(latestNodeCount);
+    el.className = 'metric-value';
+    if (latestNodeCount > 500) el.classList.add('error');
+    else if (latestNodeCount > 200) el.classList.add('warn');
+
+    // Chart
+    if (nodesChart) {
+      nodesChart.data.datasets[0].data = nodesHistory.ts.map(function (t, i) {
+        return { x: t, y: nodesHistory.count[i] };
+      });
+      nodesChart.update('none');
+    }
+  }
+
+  function handleRendezvousHotspots(hotspots) {
+    var list = document.getElementById('hotspot-list');
+    if (!hotspots || hotspots.length === 0) return;
+
+    var html = '';
+    for (var i = 0; i < hotspots.length; i++) {
+      var h = hotspots[i];
+      var file = h.file || '(unknown)';
+      // Shorten file path — show last 2 segments
+      var parts = file.split('/');
+      var short = parts.length > 2 ? '.../' + parts.slice(-2).join('/') : file;
+      html +=
+        '<div class="hotspot-row">' +
+        '<span class="hotspot-rank">' + (i + 1) + '</span>' +
+        '<span class="hotspot-file">' + escapeHtml(short) + ':' + h.lineNumber + '</span>' +
+        '<span class="hotspot-count">' + h.count + 'x</span>' +
+        '<span class="hotspot-dur">' + h.totalDurationMs + 'ms</span>' +
+        '</div>';
+    }
+    list.innerHTML = html;
+  }
+
   // ── Init ──────────────────────────────────────────────────────
 
   initTimelineChart();
   initMemoryChart();
+  initPerfCharts();
   connectWs();
 })();

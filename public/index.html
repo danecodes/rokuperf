@@ -22,6 +22,7 @@
       <button class="tab active" data-tab="live">Live</button>
       <button class="tab" data-tab="trace">Trace</button>
       <button class="tab" data-tab="session">Session</button>
+      <button class="tab" data-tab="perf">Perf</button>
       <button class="tab" data-tab="memory">Memory</button>
     </nav>
   </header>
@@ -99,6 +100,43 @@
     <div class="event-list-container">
       <h3>UI Events</h3>
       <div id="event-list" class="event-list"></div>
+    </div>
+  </main>
+
+  <!-- Perf Tab -->
+  <main id="tab-perf" class="tab-panel">
+    <div class="metrics-row">
+      <div class="metric-card">
+        <div class="metric-label">FPS</div>
+        <div class="metric-value" id="fps-value">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Texture Memory</div>
+        <div class="metric-value" id="texture-value">--</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">SG Nodes</div>
+        <div class="metric-value" id="nodes-value">--</div>
+      </div>
+    </div>
+    <div class="perf-grid">
+      <div class="chart-container perf-chart-container">
+        <canvas id="perf-chart"></canvas>
+      </div>
+      <div class="chart-container perf-chart-container">
+        <canvas id="texture-chart"></canvas>
+      </div>
+    </div>
+    <div class="perf-grid" style="margin-top: 16px;">
+      <div class="chart-container perf-chart-container">
+        <canvas id="nodes-chart"></canvas>
+      </div>
+      <div class="hotspot-container">
+        <h3 class="hotspot-title">Rendezvous Hotspots</h3>
+        <div id="hotspot-list" class="hotspot-list">
+          <div class="hotspot-empty">Waiting for rendezvous data...</div>
+        </div>
+      </div>
     </div>
   </main>
 

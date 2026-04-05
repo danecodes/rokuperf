@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<sgnodes>
+	<timestamp>1775426894818</timestamp>
+	<channel-id>dev</channel-id>
+	<channel-title>TestApp</channel-title>
+	<channel-version>1.0.0</channel-version>
+	<All_Nodes node-count="26">
+		<Default focused="false" focusable="false" children="0" visible="true" opacity="100" name="" index="0" thread="render" />
+		<MainScene children="0" extends="Scene" focusable="true" rcid="0" bounds="{0, 0, 1920, 1080}" _sn="1" osref="4" bscref="1">
+			<Poster rcid="0" bounds="{0, 0, 1920, 1080}" _sn="2" osref="2" bscref="0" _psn="1" />
+			<Rectangle name="background" rcid="0" bounds="{0, 0, 1920, 1080}" _sn="3" osref="1" bscref="0" _psn="1" />
+		</MainScene>
+	</All_Nodes>
+	<status>OK</status>
+</sgnodes>
